@@ -4,10 +4,10 @@
   "description": "ESLint for AI-generated slop: fail CI when a diff is full of stubs, swallowed errors, and leftover debug code.",
   "type": "module",
   "bin": {
-    "slopcheck": "./src/cli.ts"
+    "slopcheck": "src/cli.ts"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "src/index.ts"
   },
   "files": [
     "src",
