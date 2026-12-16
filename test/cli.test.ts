@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fixture, makeTempDir, repoRoot } from "./helpers.ts";
+
+const cli = path.join(repoRoot, "src", "cli.ts");
+
+function run(args: string[], cwd = repoRoot) {
+  return spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", cwd });
+}
+
+test("cli: --help prints usage and exits 0", () => {
+  const result = run(["--help"]);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Usage:/);
+  assert.match(result.stdout, /--diff <git range>/);
+});
+
+test("cli: --version prints the version", () => {
+  const result = run(["--version"]);
+  assert.equal(result.status, 0);
+  assert.equal(result.stdout.trim(), "0.1.0");
+});
+
+test("cli: an unknown option exits 2", () => {
+  const result = run(["--nope"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Unknown option/);
+});
+
+test("cli: --json emits a parseable report", () => {
+  const result = run(["fixtures/SLOP007", "--json", "--min-severity", "high"]);
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.ok, false);
+  assert.equal(report.total, 3);
+  assert.equal(report.counts.high, 3);
+  assert.ok(report.score > 0);
+  assert.equal(report.findings[0].file, "bad.ts");
+});
+
+test("cli: low findings pass the default high threshold", () => {
+  const result = run(["fixtures/SLOP009"]);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /OK/);
+});
+
+test("cli: --min-severity low makes low findings fail", () => {
+  const result = run(["fixtures/SLOP009", "--min-severity", "low"]);
+  assert.equal(result.status, 1);
+});
+
+test("cli: --no-color never emits ANSI escapes", () => {
+  const result = run(["fixtures/SLOP004", "--no-color", "--min-severity", "low"]);
+  assert.equal(result.stdout.includes("\x1b["), false);
+});
+
+test("cli: a config can turn a rule off", async () => {
+  const directory = await makeTempDir();
+  const configFile = path.join(directory, "slopcheck.json");
+  await writeFile(configFile, JSON.stringify({ rules: { SLOP007: "off" } }));
+  const result = run(["fixtures/SLOP007", "--config", configFile]);
+  assert.equal(result.status, 0);
+});
+
+test("cli: a missing config file exits 2", () => {
+  const result = run(["fixtures/SLOP007", "--config", "does-not-exist.json"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Config file not found/);
+});
+
+test("cli: a missing path exits 2", () => {
+  const result = run(["definitely-not-here"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Path not found/);
+});

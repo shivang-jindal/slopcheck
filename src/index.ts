@@ -1,0 +1,11 @@
+export { scan } from "./engine.ts";
+export type { ScanOptions, ScanResult } from "./engine.ts";
+export { loadConfig, defaultConfig } from "./config.ts";
+export type { ResolvedConfig, RuleSetting, ConfigLoadResult } from "./config.ts";
+export { ALL_RULES, RULES_BY_ID } from "./rules/index.ts";
+export { computeScore, scoreLabel } from "./score.ts";
+export { parseUnifiedDiff, getDiffAddedLines } from "./diff.ts";
+export { isIgnored, matchesPattern, parseGitignore } from "./glob.ts";
+export { SEVERITIES, SEVERITY_RANK, isSeverity } from "./types.ts";
+export type { Finding, Rule, RuleContext, RuleFinding, Severity, SourceLine } from "./types.ts";
+export { VERSION } from "./version.ts";

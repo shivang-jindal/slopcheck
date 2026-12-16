@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { parseArgs, UsageError } from "../src/args.ts";
+
+test("args: defaults to the current directory", () => {
+  const options = parseArgs([]);
+  assert.equal(options.path, ".");
+  assert.equal(options.json, false);
+  assert.equal(options.noColor, false);
+  assert.equal(options.diff, undefined);
+});
+
+test("args: accepts a positional path", () => {
+  assert.equal(parseArgs(["src"]).path, "src");
+});
+
+test("args: parses --flag value pairs", () => {
+  const options = parseArgs([
+    "src",
+    "--diff",
+    "origin/main...HEAD",
+    "--min-severity",
+    "low",
+    "--config",
+    "custom.json",
+  ]);
+  assert.equal(options.path, "src");
+  assert.equal(options.diff, "origin/main...HEAD");
+  assert.equal(options.minSeverity, "low");
+  assert.equal(options.config, "custom.json");
+});
+
+test("args: parses --flag=value forms", () => {
+  const options = parseArgs([
+    "--diff=main...HEAD",
+    "--min-severity=medium",
+    "--config=slopcheck.json",
+    "--json",
+    "--no-color",
+  ]);
+  assert.equal(options.diff, "main...HEAD");
+  assert.equal(options.minSeverity, "medium");
+  assert.equal(options.config, "slopcheck.json");
+  assert.equal(options.json, true);
+  assert.equal(options.noColor, true);
+});
+
+test("args: rejects an invalid severity", () => {
+  assert.throws(() => parseArgs(["--min-severity", "critical"]), UsageError);
+});
+
+test("args: rejects unknown options", () => {
+  assert.throws(() => parseArgs(["--wat"]), UsageError);
+});
+
+test("args: rejects a flag without a value", () => {
+  assert.throws(() => parseArgs(["--diff"]), UsageError);
+});
+
+test("args: rejects more than one path", () => {
+  assert.throws(() => parseArgs(["a", "b"]), UsageError);
+});

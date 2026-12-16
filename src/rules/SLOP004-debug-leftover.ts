@@ -1,0 +1,50 @@
+import type { Rule, RuleFinding } from "../types.ts";
+import { isTestFile, stripStringsAndComments } from "./helpers.ts";
+
+interface DebugPattern {
+  pattern: RegExp;
+  label: string;
+}
+
+const PATTERNS: DebugPattern[] = [
+  { pattern: /\bconsole\.(?:log|debug|trace|dir|dirxml|table)\s*\(/, label: "console.log-style debug output" },
+  { pattern: /\bdebugger\b/, label: "debugger statement" },
+  { pattern: /\bdbg!\s*\(/, label: "dbg! macro" },
+  { pattern: /\b(?:pdb\.set_trace|breakpoint|binding\.pry|byebug)\s*\(/, label: "debugger breakpoint" },
+];
+
+export const debugLeftover: Rule = {
+  id: "SLOP004",
+  name: "debug-leftover",
+  description: "console.log, debugger, dbg! or a breakpoint left in non-test code.",
+  defaultSeverity: "medium",
+  check(context) {
+    if (isTestFile(context.relPath)) return [];
+    const isPython = /\.py$/i.test(context.relPath);
+    const findings: RuleFinding[] = [];
+
+    for (const line of context.lines) {
+      const code = stripStringsAndComments(line.text);
+      if (code.trim() === "") continue;
+
+      let label: string | null = null;
+      for (const entry of PATTERNS) {
+        if (entry.pattern.test(code)) {
+          label = entry.label;
+          break;
+        }
+      }
+      if (label === null && isPython && /(?:^|\s)print\s*\(/.test(code)) {
+        label = "print statement";
+      }
+      if (label === null) continue;
+
+      findings.push({
+        line: line.number,
+        message: `Leftover debug code: ${label}.`,
+        fix: "Remove it, or switch to a structured logger with a level. Debug leftovers leak noise and data into production.",
+      });
+    }
+    return findings;
+  },
+};

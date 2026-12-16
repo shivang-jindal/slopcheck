@@ -1,0 +1,46 @@
+name: slopcheck
+description: Fail CI when a diff contains AI-generated slop signatures (stubs, swallowed errors, debug leftovers, placeholder copy).
+author: Shivang Jindal
+branding:
+  icon: alert-triangle
+  color: orange
+
+inputs:
+  path:
+    description: File or directory to scan.
+    required: false
+    default: "."
+  diff:
+    description: Git range to scan, added lines only (e.g. origin/main...HEAD). Empty scans the whole tree.
+    required: false
+    default: ""
+  min-severity:
+    description: Minimum severity that fails the job: low, medium or high.
+    required: false
+    default: "high"
+  config:
+    description: Optional path to slopcheck.json.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "24"
+    - shell: bash
+      env:
+        SLOPCHECK_PATH: ${{ inputs.path }}
+        SLOPCHECK_DIFF: ${{ inputs.diff }}
+        SLOPCHECK_MIN_SEVERITY: ${{ inputs.min-severity }}
+        SLOPCHECK_CONFIG: ${{ inputs.config }}
+      run: |
+        args=("$SLOPCHECK_PATH" --min-severity "$SLOPCHECK_MIN_SEVERITY")
+        if [ -n "$SLOPCHECK_DIFF" ]; then
+          args+=(--diff "$SLOPCHECK_DIFF")
+        fi
+        if [ -n "$SLOPCHECK_CONFIG" ]; then
+          args+=(--config "$SLOPCHECK_CONFIG")
+        fi
+        node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"

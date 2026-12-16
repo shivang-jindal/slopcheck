@@ -1,0 +1,45 @@
+{
+  "name": "slopcheck",
+  "version": "0.1.0",
+  "description": "ESLint for AI-generated slop: fail CI when a diff is full of stubs, swallowed errors, and leftover debug code.",
+  "type": "module",
+  "bin": {
+    "slopcheck": "./src/cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "action.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check": "node src/cli.ts . --config slopcheck.json",
+    "help": "node src/cli.ts --help"
+  },
+  "keywords": [
+    "ai",
+    "code-review",
+    "ci",
+    "lint",
+    "slop",
+    "static-analysis",
+    "typescript"
+  ],
+  "author": "Shivang Jindal",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shivang-jindal/slopcheck.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shivang-jindal/slopcheck/issues"
+  },
+  "homepage": "https://github.com/shivang-jindal/slopcheck#readme"
+}

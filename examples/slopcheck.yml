@@ -1,0 +1,23 @@
+name: slopcheck
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  slopcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Diff mode needs the base branch in local history.
+          fetch-depth: 0
+
+      - uses: shivang-jindal/slopcheck@main
+        with:
+          path: .
+          diff: origin/${{ github.base_ref }}...HEAD
+          min-severity: high
+          # config: slopcheck.json

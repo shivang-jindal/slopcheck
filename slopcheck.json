@@ -1,0 +1,5 @@
+{
+  "ignore": ["fixtures/**", "test/**", "README.md", "src/rules/**"],
+  "rules": {},
+  "minSeverity": "high"
+}
