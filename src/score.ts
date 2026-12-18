@@ -1,7 +1,7 @@
 import type { Finding, Severity } from "./types.ts";
 
 /** Heuristic weight per finding severity. Higher = sloppier. */
-const WEIGHTS: Record<Severity, number> = {
+export const SEVERITY_WEIGHTS: Record<Severity, number> = {
   low: 0.5,
   medium: 2,
   high: 5,
@@ -14,7 +14,7 @@ const WEIGHTS: Record<Severity, number> = {
  */
 export function computeScore(findings: readonly Finding[], filesScanned: number): number {
   if (findings.length === 0) return 0;
-  const weighted = findings.reduce((sum, finding) => sum + WEIGHTS[finding.severity], 0);
+  const weighted = findings.reduce((sum, finding) => sum + SEVERITY_WEIGHTS[finding.severity], 0);
   const normalizer = 15 + Math.max(0, filesScanned);
   return Math.min(100, Math.round((100 * weighted) / (weighted + normalizer)));
 }

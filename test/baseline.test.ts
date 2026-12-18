@@ -10,47 +10,17 @@ import {
   writeBaseline,
 } from "../src/baseline.ts";
 import { findingFingerprint } from "../src/fingerprint.ts";
-import type { ScanResult } from "../src/engine.ts";
-import type { Finding, Severity } from "../src/types.ts";
-import { makeTempDir } from "./helpers.ts";
-
-function finding(overrides: Partial<Finding> = {}): Finding {
-  return {
-    ruleId: "SLOP004",
-    ruleName: "debug-leftover",
-    severity: "high",
-    message: "Leftover debug code.",
-    file: "src/a.ts",
-    line: 1,
-    snippet: "console.log(x)",
-    ...overrides,
-  };
-}
-
-function result(findings: Finding[], filesScanned = 2): ScanResult {
-  const counts: Record<Severity, number> = { low: 0, medium: 0, high: 0 };
-  for (const item of findings) counts[item.severity]++;
-  return {
-    root: ".",
-    filesScanned,
-    findings,
-    score: 20,
-    counts,
-    total: findings.length,
-    failing: findings.length,
-    suppressed: 0,
-  };
-}
+import { makeFinding, makeResult, makeTempDir } from "./helpers.ts";
 
 test("baseline: fingerprints ignore line moves but not different snippets", () => {
-  const moved = findingFingerprint(finding({ line: 99 }));
-  assert.equal(findingFingerprint(finding()), moved);
-  assert.notEqual(findingFingerprint(finding({ snippet: "debugger;" })), moved);
+  const moved = findingFingerprint(makeFinding({ line: 99 }));
+  assert.equal(findingFingerprint(makeFinding()), moved);
+  assert.notEqual(findingFingerprint(makeFinding({ snippet: "debugger;" })), moved);
 });
 
 test("baseline: entries are consumed one at a time", () => {
-  const findings = [finding(), finding()];
-  const oneEntry = filterByBaseline(findings, [findingFingerprint(finding())]);
+  const findings = [makeFinding(), makeFinding()];
+  const oneEntry = filterByBaseline(findings, [findingFingerprint(makeFinding())]);
   assert.equal(oneEntry.suppressed, 1);
   assert.equal(oneEntry.kept.length, 1);
 
@@ -62,7 +32,7 @@ test("baseline: entries are consumed one at a time", () => {
 test("baseline: write then load round-trips a sorted document", async () => {
   const directory = await makeTempDir();
   const file = path.join(directory, "nested", "baseline.json");
-  const findings = [finding({ snippet: "b" }), finding({ snippet: "a" })];
+  const findings = [makeFinding({ snippet: "b" }), makeFinding({ snippet: "a" })];
 
   const written = await writeBaseline(file, findings);
   assert.equal(written, 2);
@@ -97,18 +67,15 @@ test("baseline: load rejects missing, malformed and unsupported files", async ()
 });
 
 test("baseline: applyBaseline recomputes counts, failing and score", () => {
-  const suppressed = finding({ severity: "high", snippet: "known" });
-  const kept = finding({ severity: "medium", snippet: "new" });
-  const filtered = applyBaseline(
-    result([suppressed, kept]),
-    [findingFingerprint(suppressed)],
-    "high",
-  );
+  const suppressed = makeFinding({ severity: "high", snippet: "known" });
+  const kept = makeFinding({ severity: "medium", snippet: "new" });
+  const original = makeResult([suppressed, kept]);
+  const filtered = applyBaseline(original, [findingFingerprint(suppressed)], "high");
 
   assert.equal(filtered.total, 1);
   assert.equal(filtered.suppressed, 1);
   assert.equal(filtered.counts.high, 0);
   assert.equal(filtered.counts.medium, 1);
   assert.equal(filtered.failing, 0);
-  assert.ok(filtered.score < 20);
+  assert.ok(filtered.score < original.score);
 });

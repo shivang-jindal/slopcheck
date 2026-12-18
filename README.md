@@ -208,6 +208,11 @@ src/utils/date.ts
            // parse the date
            fix: Explain why the code exists, not what it does.
 
+By file
+  src/api/user.ts           1 high
+  src/components/Empty.tsx  1 high
+  src/utils/date.ts         1 low
+
 Summary
   high    2
   medium  0

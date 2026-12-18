@@ -1,8 +1,8 @@
 import type { ScanResult } from "./engine.ts";
 import { findingFingerprint } from "./fingerprint.ts";
 import { ALL_RULES } from "./rules/index.ts";
-import type { Severity } from "./types.ts";
-import { scoreLabel } from "./score.ts";
+import type { Finding, Severity } from "./types.ts";
+import { SEVERITY_WEIGHTS, scoreLabel } from "./score.ts";
 
 const HOMEPAGE = "https://github.com/shivang-jindal/slopcheck";
 
@@ -31,6 +31,43 @@ function severityColor(severity: Severity): string {
   if (severity === "high") return CODES.red;
   if (severity === "medium") return CODES.yellow;
   return CODES.cyan;
+}
+
+function severityWeight(counts: Record<Severity, number>): number {
+  return (
+    counts.high * SEVERITY_WEIGHTS.high +
+    counts.medium * SEVERITY_WEIGHTS.medium +
+    counts.low * SEVERITY_WEIGHTS.low
+  );
+}
+
+/** Per-file finding counts, heaviest files first. Empty when one file or less. */
+function fileBreakdown(findings: readonly Finding[]): string[] {
+  const byFile = new Map<string, Record<Severity, number>>();
+  for (const finding of findings) {
+    const counts = byFile.get(finding.file) ?? { low: 0, medium: 0, high: 0 };
+    counts[finding.severity]++;
+    byFile.set(finding.file, counts);
+  }
+  if (byFile.size < 2) return [];
+
+  const entries = [...byFile.entries()].sort(
+    ([fileA, countsA], [fileB, countsB]) =>
+      severityWeight(countsB) - severityWeight(countsA) || fileA.localeCompare(fileB),
+  );
+  const shown = entries.slice(0, 10);
+  const width = Math.min(Math.max(...shown.map(([file]) => file.length)), 48);
+  const lines = shown.map(([file, counts]) => {
+    const parts: string[] = [];
+    for (const severity of ["high", "medium", "low"] as const) {
+      if (counts[severity] > 0) parts.push(`${counts[severity]} ${severity}`);
+    }
+    return `  ${file.padEnd(width)}  ${parts.join(" · ")}`;
+  });
+  if (entries.length > shown.length) {
+    lines.push(`  … and ${entries.length - shown.length} more file(s)`);
+  }
+  return lines;
 }
 
 export function formatText(result: ScanResult, options: ReportOptions): string {
@@ -68,6 +105,13 @@ export function formatText(result: ScanResult, options: ReportOptions): string {
     );
     if (finding.snippet) out.push(`           ${paint(finding.snippet, CODES.dim, color)}`);
     if (finding.fix) out.push(`           ${paint(`fix: ${finding.fix}`, CODES.dim, color)}`);
+  }
+
+  const breakdown = fileBreakdown(result.findings);
+  if (breakdown.length > 0) {
+    out.push("");
+    out.push(paint("By file", CODES.bold, color));
+    out.push(...breakdown);
   }
 
   out.push("");
