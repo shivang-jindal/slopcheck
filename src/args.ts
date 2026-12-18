@@ -9,6 +9,7 @@ export interface CliOptions {
   staged: boolean;
   json: boolean;
   sarif: boolean;
+  lsp: boolean;
   noColor: boolean;
   minSeverity?: Severity;
   config?: string;
@@ -37,6 +38,7 @@ Options:
   --staged               Only scan lines staged for commit (pre-commit hook)
   --json                 Print a machine-readable JSON report
   --sarif                Print a SARIF 2.1.0 report for GitHub code scanning
+  --lsp                  Print LSP-style diagnostics (0-based ranges) as JSON
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
@@ -68,6 +70,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     staged: false,
     json: false,
     sarif: false,
+    lsp: false,
     updateBaseline: false,
     noColor: false,
     help: false,
@@ -90,6 +93,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       options.json = true;
     } else if (arg === "--sarif") {
       options.sarif = true;
+    } else if (arg === "--lsp") {
+      options.lsp = true;
     } else if (arg === "--no-color") {
       options.noColor = true;
     } else if (arg === "--diff") {
@@ -140,6 +145,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   }
   if (options.json && options.sarif) {
     throw new UsageError("--json and --sarif cannot be combined.");
+  }
+  if (options.lsp && (options.json || options.sarif)) {
+    throw new UsageError("--lsp cannot be combined with --json or --sarif.");
   }
   if (positionals[0]) options.path = positionals[0];
   return options;

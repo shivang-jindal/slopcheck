@@ -155,6 +155,24 @@ test("cli: an unknown rule in config warns without failing", async () => {
   assert.match(result.stderr, /unknown rule "SLOP999"/);
 });
 
+test("cli: --lsp emits parseable LSP diagnostics", () => {
+  const result = run(["fixtures/SLOP007", "--lsp"]);
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.format, "lsp-diagnostics/v1");
+  assert.equal(report.publishes.length, 1);
+  assert.match(report.publishes[0].uri, /bad\.ts$/);
+  assert.equal(report.publishes[0].diagnostics.length, 3);
+  assert.equal(report.publishes[0].diagnostics[0].severity, 1);
+  assert.equal(report.publishes[0].diagnostics[0].code, "SLOP007");
+});
+
+test("cli: --lsp cannot be combined with --json", () => {
+  const result = run(["fixtures/SLOP007", "--lsp", "--json"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /cannot be combined/);
+});
+
 test("cli: inline suppression comments are reported as ignored", async () => {
   const project = await makeTempDir();
   await writeFile(

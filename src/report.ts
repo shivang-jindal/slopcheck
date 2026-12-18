@@ -1,3 +1,5 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { ScanResult } from "./engine.ts";
 import { findingFingerprint } from "./fingerprint.ts";
 import { ALL_RULES } from "./rules/index.ts";
@@ -242,6 +244,60 @@ export function formatSarif(result: ScanResult, options: ReportOptions): string 
           },
         },
       ],
+    },
+    null,
+    2,
+  );
+}
+
+const LSP_SEVERITY: Record<Severity, 1 | 2 | 3> = {
+  high: 1, // Error
+  medium: 2, // Warning
+  low: 3, // Information
+};
+
+/**
+ * LSP-shaped diagnostics: one publish entry per file with a `file://` URI,
+ * 0-based ranges and numeric severities, so an editor extension can forward
+ * them to a language client without translating positions.
+ */
+export function formatLsp(result: ScanResult, options: ReportOptions): string {
+  const publishes = new Map<string, Array<Record<string, unknown>>>();
+
+  for (const finding of result.findings) {
+    const uri = pathToFileURL(path.resolve(result.root, finding.file)).href;
+    const startLine = Math.max(0, finding.line - 1);
+    const endLine = Math.max(startLine, (finding.endLine ?? finding.line) - 1);
+    const startCharacter = Math.max(0, (finding.column ?? 1) - 1);
+    const endCharacter =
+      endLine === startLine ? startCharacter + Math.max(1, finding.snippet.length) : 0;
+
+    const diagnostics = publishes.get(uri) ?? [];
+    diagnostics.push({
+      range: {
+        start: { line: startLine, character: startCharacter },
+        end: { line: endLine, character: endCharacter },
+      },
+      severity: LSP_SEVERITY[finding.severity],
+      code: finding.ruleId,
+      codeDescription: { href: `${HOMEPAGE}#rules` },
+      source: "slopcheck",
+      message: finding.fix ? `${finding.message} Fix: ${finding.fix}` : finding.message,
+      data: {
+        ruleName: finding.ruleName,
+        severity: finding.severity,
+        fix: finding.fix ?? null,
+      },
+    });
+    publishes.set(uri, diagnostics);
+  }
+
+  return JSON.stringify(
+    {
+      tool: "slopcheck",
+      toolVersion: options.version,
+      format: "lsp-diagnostics/v1",
+      publishes: [...publishes.entries()].map(([uri, diagnostics]) => ({ uri, diagnostics })),
     },
     null,
     2,

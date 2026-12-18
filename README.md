@@ -62,6 +62,7 @@ slopcheck [path] [options]
   --staged               Only scan lines staged for commit (pre-commit hook)
   --json                 Machine-readable report
   --sarif                SARIF 2.1.0 report for GitHub code scanning
+  --lsp                  LSP-style diagnostics (0-based ranges) as JSON
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
@@ -264,6 +265,37 @@ slopcheck . --diff origin/main...HEAD --sarif > slopcheck.sarif
 
 A complete upload workflow lives in
 [`examples/slopcheck-sarif.yml`](examples/slopcheck-sarif.yml).
+
+### Editor diagnostics (`--lsp`)
+
+`--lsp` prints JSON shaped like a batch of LSP `publishDiagnostics`
+notifications, so an editor extension can forward it without translating
+positions:
+
+```json
+{
+  "tool": "slopcheck",
+  "format": "lsp-diagnostics/v1",
+  "publishes": [
+    {
+      "uri": "file:///work/app/src/api.ts",
+      "diagnostics": [
+        {
+          "range": { "start": { "line": 41, "character": 6 }, "end": { "line": 41, "character": 25 } },
+          "severity": 1, "code": "SLOP002", "source": "slopcheck",
+          "message": "Empty catch block swallows the error. Fix: Log it with context...",
+          "data": { "ruleName": "empty-catch", "severity": "high", "fix": "Log it..." }
+        }
+      ]
+    }
+  ]
+}
+```
+
+Ranges are 0-based (`line` is the finding line minus one), severities are the
+LSP numbers (`high` → 1 error, `medium` → 2 warning, `low` → 3 information),
+and `data.fix` carries the same hint as the text report. `--lsp` cannot be
+combined with `--json` or `--sarif`.
 
 ## Scoring
 

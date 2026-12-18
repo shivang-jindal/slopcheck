@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatText } from "../src/report.ts";
+import { formatLsp, formatText } from "../src/report.ts";
 import { makeFinding, makeResult } from "./helpers.ts";
 
 const OPTIONS = { color: false, minSeverity: "high" as const, version: "0.1.0" };
@@ -54,4 +54,57 @@ test("report: inline suppressions are counted, not hidden", () => {
   const clean = formatText(makeResult([], { ignored: 2 }), OPTIONS);
   assert.match(clean, /No new slop/);
   assert.match(clean, /2 suppressed inline/);
+});
+
+interface LspDiagnostic {
+  range: { start: { line: number; character: number }; end: { line: number; character: number } };
+  severity: number;
+  code: string;
+  source: string;
+  message: string;
+  data: { fix: string | null; ruleName: string; severity: string };
+}
+
+test("lsp: diagnostics are grouped per file with 0-based ranges and numeric severities", () => {
+  const report = JSON.parse(
+    formatLsp(
+      makeResult([
+        makeFinding({ line: 3, column: 5, severity: "high" }),
+        makeFinding({
+          line: 3,
+          column: 5,
+          severity: "low",
+          ruleId: "SLOP009",
+          ruleName: "todo-marker",
+          message: "TODO marker.",
+          snippet: "// TODO",
+          endLine: 4,
+        }),
+        makeFinding({ file: "src/b.ts", line: 1, severity: "medium" }),
+      ]),
+      OPTIONS,
+    ),
+  ) as { format: string; publishes: Array<{ uri: string; diagnostics: LspDiagnostic[] }> };
+
+  assert.equal(report.format, "lsp-diagnostics/v1");
+  assert.equal(report.publishes.length, 2);
+
+  const first = report.publishes[0];
+  assert.ok(first?.uri.startsWith("file:///"));
+  assert.match(first?.uri ?? "", /\/src\/a\.ts$/);
+  assert.equal(first?.diagnostics.length, 2);
+
+  const [debug, todo] = first?.diagnostics ?? [];
+  assert.equal(debug?.severity, 1);
+  assert.equal(debug?.code, "SLOP004");
+  assert.equal(debug?.source, "slopcheck");
+  assert.deepEqual(debug?.range.start, { line: 2, character: 4 });
+  assert.deepEqual(debug?.range.end, { line: 2, character: 4 + "console.log(x)".length });
+  assert.equal(debug?.data.fix, "Remove it.");
+
+  assert.equal(todo?.severity, 3);
+  assert.deepEqual(todo?.range.start, { line: 2, character: 4 });
+  assert.deepEqual(todo?.range.end, { line: 3, character: 0 });
+
+  assert.equal(report.publishes[1]?.diagnostics[0]?.severity, 2);
 });

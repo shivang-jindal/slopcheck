@@ -6,7 +6,7 @@ import { applyBaseline, baselineFingerprints, loadBaseline, writeBaseline } from
 import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
 import { explainRule, listRules } from "./explain.ts";
-import { formatJson, formatSarif, formatText } from "./report.ts";
+import { formatJson, formatLsp, formatSarif, formatText } from "./report.ts";
 import { VERSION } from "./version.ts";
 
 export async function main(argv: readonly string[] = process.argv): Promise<number> {
@@ -64,15 +64,18 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
     const color =
       !options.json &&
       !options.sarif &&
+      !options.lsp &&
       !options.noColor &&
       process.stdout.isTTY === true &&
       process.env.NO_COLOR === undefined;
     const reportOptions = { color, minSeverity, version: VERSION };
     const output = options.sarif
       ? formatSarif(result, reportOptions)
-      : options.json
-        ? formatJson(result, reportOptions)
-        : formatText(result, reportOptions);
+      : options.lsp
+        ? formatLsp(result, reportOptions)
+        : options.json
+          ? formatJson(result, reportOptions)
+          : formatText(result, reportOptions);
 
     process.stdout.write(`${output}\n`);
     return result.failing > 0 ? 1 : 0;
