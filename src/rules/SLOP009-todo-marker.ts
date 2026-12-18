@@ -1,4 +1,5 @@
 import type { Rule, RuleFinding } from "../types.ts";
+import { maskStringContents } from "./helpers.ts";
 
 const MARKER = /\b(TODO|FIXME|XXX|HACK)\b/;
 
@@ -14,7 +15,8 @@ export const todoMarker: Rule = {
   check(context) {
     const findings: RuleFinding[] = [];
     for (const line of context.lines) {
-      const match = MARKER.exec(line.text);
+      // A TODO inside a string literal is data, not a marker left in the code.
+      const match = MARKER.exec(maskStringContents(line.text));
       if (!match) continue;
       const rest = line.text.slice(match.index + match[0].length).replace(/^[\s:—-]+/, "").trim();
       findings.push({

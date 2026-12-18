@@ -1,6 +1,6 @@
 export function load(id: string) {
-  const user = findUser(id) ?? null;
-  const name = getName(user) || "unknown";
-  const count = countItems(items) ?? 0;
-  return { name, count };
+  const name = getName(id) || "unknown";
+  const label = getLabel(id) ?? "default";
+  const total = sum(items) || 0;
+  return { name, label, total };
 }

@@ -1,5 +1,6 @@
 export function work() {
   // TODO: handle retries
   // FIXME: this is wrong
-  return 1;
+  const label = "TODO in a string is data, not a marker";
+  return label.length;
 }

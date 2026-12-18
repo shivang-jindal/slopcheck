@@ -40,6 +40,45 @@ export function stripStringsAndComments(line: string): string {
   return output;
 }
 
+/**
+ * Blank out string literal contents while keeping code and comments.
+ * Used to look for markers in code or comments without matching text data.
+ */
+export function maskStringContents(line: string): string {
+  let output = "";
+  let quote: string | null = null;
+  for (let i = 0; i < line.length; i++) {
+    const char = line[i];
+    if (quote !== null) {
+      if (char === "\\") {
+        i++;
+        output += "  ";
+      } else if (char === quote) {
+        quote = null;
+        output += char;
+      } else {
+        output += " ";
+      }
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+      output += char;
+      continue;
+    }
+    if (char === "/" && line[i + 1] === "/") {
+      output += line.slice(i);
+      break;
+    }
+    if (char === "#" && (i === 0 || /\s/.test(line[i - 1]))) {
+      output += line.slice(i);
+      break;
+    }
+    output += char;
+  }
+  return output;
+}
+
 /** Remove a trailing line comment but keep string literals intact. */
 export function stripLineComment(line: string): string {
   let quote: string | null = null;

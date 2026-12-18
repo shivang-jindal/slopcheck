@@ -48,3 +48,11 @@ test("SLOP004 does not flag test files", async () => {
     [],
   );
 });
+
+test("SLOP004 does not flag markdown code samples", async () => {
+  const result = await scan({ root: fixture("SLOP004"), config: isolatedConfig("SLOP004") });
+  assert.deepEqual(
+    result.findings.filter((finding) => finding.file === "notes.md"),
+    [],
+  );
+});

@@ -24,6 +24,8 @@ export const debugLeftover: Rule = {
   },
   check(context) {
     if (isTestFile(context.relPath)) return [];
+    // Markdown code samples document debugging; they are not shipped debug code.
+    if (/\.md$/i.test(context.relPath)) return [];
     const isPython = /\.py$/i.test(context.relPath);
     const findings: RuleFinding[] = [];
 
