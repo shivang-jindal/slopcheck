@@ -9,6 +9,8 @@ import type { ResolvedConfig } from "./config.ts";
 import { truncate } from "./rules/helpers.ts";
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
+/** Files read at once. IO-bound, so this is about hiding latency, not CPU. */
+const IO_CONCURRENCY = 16;
 
 const TEXT_EXTENSIONS = new Set([
   ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts",
@@ -128,6 +130,24 @@ async function loadLines(
     }));
 }
 
+/** Run `fn` over `items` with at most `limit` promises in flight, preserving order. */
+async function mapLimit<T, R>(
+  items: readonly T[],
+  limit: number,
+  fn: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 function hasAddedLine(lines: readonly SourceLine[], start: number, end: number): boolean {
   const from = Math.max(1, start);
   const to = Math.min(lines.length, Math.max(end, start));
@@ -194,6 +214,7 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
       const diff = getDiffAddedLines(root, options.diffRange);
       // git reports paths from the repository root; the scan root may be nested.
       const prefix = getRepoPrefix(root);
+      const targets: Array<{ relPath: string; added: Set<number> }> = [];
       for (const [rawPath, added] of diff) {
         let relPath = normalizePath(rawPath);
         if (prefix) {
@@ -201,11 +222,12 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
           relPath = relPath.slice(prefix.length + 1);
         }
         if (added.size === 0 || isIgnored(relPath, patterns) || !isTextCandidate(relPath)) continue;
-        await collect(relPath, added);
+        targets.push({ relPath, added });
       }
+      await mapLimit(targets, IO_CONCURRENCY, (target) => collect(target.relPath, target.added));
     } else {
       const files = await discoverFiles(root, patterns, !hasNegation(patterns));
-      for (const relPath of files) await collect(relPath, null);
+      await mapLimit(files, IO_CONCURRENCY, (relPath) => collect(relPath, null));
     }
   } else {
     if (options.diffRange) throw new Error("--diff requires a directory path, not a file.");

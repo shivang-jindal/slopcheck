@@ -39,6 +39,24 @@ test("an explicitly named file is scanned regardless of extension", async () => 
   assert.equal(result.findings[0]?.ruleId, "SLOP005");
 });
 
+test("scanning many files reports every finding, sorted by file", async () => {
+  const directory = await makeTempDir();
+  const count = 40;
+  await Promise.all(
+    Array.from({ length: count }, (_, index) =>
+      writeFile(
+        path.join(directory, `file-${String(index).padStart(2, "0")}.ts`),
+        "console.log('x');\n",
+      ),
+    ),
+  );
+  const result = await scan({ root: directory, config: fullConfig() });
+  assert.equal(result.filesScanned, count);
+  assert.equal(result.findings.length, count);
+  const files = result.findings.map((finding) => finding.file);
+  assert.deepEqual(files, [...files].sort());
+});
+
 test("per-rule severity override and off are honored", async () => {
   const directory = await makeTempDir();
   await writeFile(path.join(directory, "app.ts"), "console.log('x');\n");
