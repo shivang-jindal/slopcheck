@@ -61,6 +61,23 @@ test("cli: --json emits a parseable report", () => {
   assert.equal(report.findings[0].file, "bad.ts");
 });
 
+test("cli: --sarif emits a parseable SARIF report", () => {
+  const result = run(["fixtures/SLOP007", "--sarif"]);
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.version, "2.1.0");
+  assert.equal(report.runs[0].tool.driver.name, "slopcheck");
+  assert.equal(report.runs[0].results.length, 3);
+  assert.equal(report.runs[0].results[0].level, "error");
+  assert.ok(report.runs[0].results[0].locations[0].physicalLocation.region.startLine > 0);
+});
+
+test("cli: --json and --sarif cannot be combined", () => {
+  const result = run(["fixtures/SLOP007", "--json", "--sarif"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /cannot be combined/);
+});
+
 test("cli: low findings pass the default high threshold", () => {
   const result = run(["fixtures/SLOP009"]);
   assert.equal(result.status, 0);

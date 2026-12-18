@@ -61,6 +61,7 @@ slopcheck [path] [options]
   --diff <git range>     Only scan added lines in a range, e.g. origin/main...HEAD
   --staged               Only scan lines staged for commit (pre-commit hook)
   --json                 Machine-readable report
+  --sarif                SARIF 2.1.0 report for GitHub code scanning
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
@@ -164,7 +165,7 @@ jobs:
 ```
 
 A ready-to-copy workflow lives in [`examples/slopcheck.yml`](examples/slopcheck.yml).
-Inputs: `path`, `diff`, `min-severity`, `config`.
+Inputs: `path`, `diff`, `min-severity`, `config`, `sarif-file`.
 
 ## Sample output
 
@@ -201,6 +202,17 @@ Add `--json` for CI tooling, then slice it with `jq`:
 slopcheck . --diff origin/main...HEAD --json \
   | jq -r '.findings[] | "\(.file):\(.line) \(.ruleId) \(.message)"'
 ```
+
+`--sarif` emits SARIF 2.1.0 with rule descriptors, levels (`high` → `error`,
+`medium` → `warning`, `low` → `note`) and stable partial fingerprints, so GitHub
+code scanning can track a finding across line moves:
+
+```bash
+slopcheck . --diff origin/main...HEAD --sarif > slopcheck.sarif
+```
+
+A complete upload workflow lives in
+[`examples/slopcheck-sarif.yml`](examples/slopcheck-sarif.yml).
 
 ## Scoring
 

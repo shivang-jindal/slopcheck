@@ -1,0 +1,33 @@
+name: slopcheck (code scanning)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  # Required by upload-sarif.
+  security-events: write
+
+jobs:
+  slopcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Diff mode needs the base branch in local history.
+          fetch-depth: 0
+
+      - uses: shivang-jindal/slopcheck@main
+        with:
+          path: .
+          diff: origin/${{ github.base_ref }}...HEAD
+          min-severity: high
+          sarif-file: slopcheck.sarif
+
+      # Runs even when slopcheck fails the job, so findings still reach the
+      # Security tab. Without this the upload step would be skipped.
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: slopcheck.sarif
+          category: slopcheck

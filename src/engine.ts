@@ -47,6 +47,8 @@ export interface ScanResult {
   counts: Record<Severity, number>;
   total: number;
   failing: number;
+  /** Findings hidden by a baseline file. */
+  suppressed: number;
 }
 
 function isSkippedName(relPath: string): boolean {
@@ -244,5 +246,6 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
     counts,
     total: unique.length,
     failing,
+    suppressed: 0,
   };
 }

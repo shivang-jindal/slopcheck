@@ -1,6 +1,10 @@
 import type { ScanResult } from "./engine.ts";
+import { findingFingerprint } from "./fingerprint.ts";
+import { ALL_RULES } from "./rules/index.ts";
 import type { Severity } from "./types.ts";
 import { scoreLabel } from "./score.ts";
+
+const HOMEPAGE = "https://github.com/shivang-jindal/slopcheck";
 
 export interface ReportOptions {
   color: boolean;
@@ -96,6 +100,100 @@ export function formatText(result: ScanResult, options: ReportOptions): string {
   return out.join("\n");
 }
 
+/** Fields shared by the JSON and SARIF reports. */
+function summaryOf(result: ScanResult) {
+  return {
+    score: result.score,
+    scoreLabel: scoreLabel(result.score),
+    counts: result.counts,
+    total: result.total,
+    failing: result.failing,
+    suppressed: result.suppressed,
+  };
+}
+
+const SARIF_LEVEL: Record<Severity, "error" | "warning" | "note"> = {
+  high: "error",
+  medium: "warning",
+  low: "note",
+};
+
+/** SARIF 2.1.0 for GitHub code scanning and other SARIF consumers. */
+export function formatSarif(result: ScanResult, options: ReportOptions): string {
+  const ruleIndex = new Map(ALL_RULES.map((rule, index) => [rule.id, index]));
+  const rules = ALL_RULES.map((rule) => ({
+    id: rule.id,
+    name: rule.name,
+    shortDescription: { text: rule.description },
+    fullDescription: { text: rule.description },
+    defaultConfiguration: { level: SARIF_LEVEL[rule.defaultSeverity] },
+    helpUri: `${HOMEPAGE}#rules`,
+    help: { text: `${rule.description}\n\nRun: slopcheck --explain ${rule.id}` },
+  }));
+
+  const results = result.findings.map((finding) => {
+    const region: Record<string, unknown> = {
+      startLine: finding.line,
+      snippet: { text: finding.snippet },
+    };
+    if (finding.endLine !== undefined && finding.endLine !== finding.line) {
+      region.endLine = finding.endLine;
+    }
+    if (finding.column !== undefined) region.startColumn = finding.column;
+
+    const index = ruleIndex.get(finding.ruleId);
+    return {
+      ruleId: finding.ruleId,
+      ...(index === undefined ? {} : { ruleIndex: index }),
+      level: SARIF_LEVEL[finding.severity],
+      message: {
+        text: finding.message,
+        ...(finding.fix ? { markdown: `${finding.message}\n\n**Fix:** ${finding.fix}` } : {}),
+      },
+      locations: [
+        {
+          physicalLocation: {
+            artifactLocation: { uri: finding.file, uriBaseId: "%SRCROOT%" },
+            region,
+          },
+        },
+      ],
+      partialFingerprints: { "slopcheckFingerprint/v1": findingFingerprint(finding) },
+      properties: { ruleName: finding.ruleName, severity: finding.severity },
+    };
+  });
+
+  return JSON.stringify(
+    {
+      $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+      version: "2.1.0",
+      runs: [
+        {
+          tool: {
+            driver: {
+              name: "slopcheck",
+              informationUri: HOMEPAGE,
+              version: options.version,
+              rules,
+            },
+          },
+          invocations: [{ executionSuccessful: true }],
+          results,
+          properties: {
+            ...summaryOf(result),
+            minSeverity: options.minSeverity,
+            mode: result.diffRange ? "diff" : "tree",
+            diffRange: result.diffRange ?? null,
+            filesScanned: result.filesScanned,
+          },
+        },
+      ],
+    },
+    null,
+    2,
+  );
+}
+
 export function formatJson(result: ScanResult, options: ReportOptions): string {
   return JSON.stringify(
     {
@@ -105,11 +203,7 @@ export function formatJson(result: ScanResult, options: ReportOptions): string {
       root: result.root,
       filesScanned: result.filesScanned,
       minSeverity: options.minSeverity,
-      score: result.score,
-      scoreLabel: scoreLabel(result.score),
-      counts: result.counts,
-      total: result.total,
-      failing: result.failing,
+      ...summaryOf(result),
       ok: result.failing === 0,
       findings: result.findings.map((finding) => ({
         ruleId: finding.ruleId,

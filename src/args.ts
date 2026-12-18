@@ -8,6 +8,7 @@ export interface CliOptions {
   diff?: string;
   staged: boolean;
   json: boolean;
+  sarif: boolean;
   noColor: boolean;
   minSeverity?: Severity;
   config?: string;
@@ -33,6 +34,7 @@ Options:
   --diff <git range>     Only scan added lines in a range, e.g. origin/main...HEAD
   --staged               Only scan lines staged for commit (pre-commit hook)
   --json                 Print a machine-readable JSON report
+  --sarif                Print a SARIF 2.1.0 report for GitHub code scanning
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
@@ -61,6 +63,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     path: ".",
     staged: false,
     json: false,
+    sarif: false,
     noColor: false,
     help: false,
     version: false,
@@ -80,6 +83,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       options.version = true;
     } else if (arg === "--json") {
       options.json = true;
+    } else if (arg === "--sarif") {
+      options.sarif = true;
     } else if (arg === "--no-color") {
       options.noColor = true;
     } else if (arg === "--diff") {
@@ -120,6 +125,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   }
   if (options.staged && options.diff !== undefined) {
     throw new UsageError("--staged and --diff cannot be combined.");
+  }
+  if (options.json && options.sarif) {
+    throw new UsageError("--json and --sarif cannot be combined.");
   }
   if (positionals[0]) options.path = positionals[0];
   return options;

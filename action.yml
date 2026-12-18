@@ -22,6 +22,10 @@ inputs:
     description: Optional path to slopcheck.json.
     required: false
     default: ""
+  sarif-file:
+    description: When set, write a SARIF report to this path for GitHub code scanning instead of the text report.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -35,6 +39,7 @@ runs:
         SLOPCHECK_DIFF: ${{ inputs.diff }}
         SLOPCHECK_MIN_SEVERITY: ${{ inputs.min-severity }}
         SLOPCHECK_CONFIG: ${{ inputs.config }}
+        SLOPCHECK_SARIF: ${{ inputs.sarif-file }}
       run: |
         args=("$SLOPCHECK_PATH" --min-severity "$SLOPCHECK_MIN_SEVERITY")
         if [ -n "$SLOPCHECK_DIFF" ]; then
@@ -43,4 +48,8 @@ runs:
         if [ -n "$SLOPCHECK_CONFIG" ]; then
           args+=(--config "$SLOPCHECK_CONFIG")
         fi
-        node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"
+        if [ -n "$SLOPCHECK_SARIF" ]; then
+          node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}" --sarif > "$SLOPCHECK_SARIF"
+        else
+          node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}"
+        fi
