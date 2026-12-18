@@ -9,7 +9,7 @@ test("loadConfig returns defaults when slopcheck.json is absent", async () => {
   const directory = await makeTempDir();
   const loaded = await loadConfig(undefined, directory);
   assert.equal(loaded.path, null);
-  assert.deepEqual(loaded.config, { ignore: [], rules: {}, minSeverity: "high" });
+  assert.deepEqual(loaded.config, { ignore: [], rules: {}, minSeverity: "high", baseline: null });
 });
 
 test("loadConfig reads ignore, rule severities and minSeverity", async () => {
@@ -24,10 +24,12 @@ test("loadConfig reads ignore, rule severities and minSeverity", async () => {
         SLOP009: { severity: "medium" },
       },
       minSeverity: "low",
+      baseline: ".slopcheck-baseline.json",
     }),
   );
   const loaded = await loadConfig(undefined, directory);
   assert.equal(loaded.config.minSeverity, "low");
+  assert.equal(loaded.config.baseline, ".slopcheck-baseline.json");
   assert.deepEqual(loaded.config.ignore, ["dist/**", "vendor/"]);
   assert.equal(loaded.config.rules.SLOP004, "off");
   assert.equal(loaded.config.rules.SLOP010, "high");
@@ -57,6 +59,12 @@ test("loadConfig rejects an invalid severity", async () => {
   const directory = await makeTempDir();
   await writeFile(path.join(directory, "slopcheck.json"), JSON.stringify({ rules: { SLOP001: "critical" } }));
   await assert.rejects(() => loadConfig(undefined, directory), /must be "off"/);
+});
+
+test("loadConfig rejects an invalid baseline", async () => {
+  const directory = await makeTempDir();
+  await writeFile(path.join(directory, "slopcheck.json"), JSON.stringify({ baseline: 42 }));
+  await assert.rejects(() => loadConfig(undefined, directory), /"baseline" must be a non-empty file path/);
 });
 
 test("loadConfig rejects a non-array ignore", async () => {

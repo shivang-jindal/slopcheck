@@ -13,6 +13,8 @@ export interface CliOptions {
   minSeverity?: Severity;
   config?: string;
   explain?: string;
+  baseline?: string;
+  updateBaseline: boolean;
   help: boolean;
   version: boolean;
 }
@@ -38,6 +40,8 @@ Options:
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
+  --baseline <file>      Suppress findings recorded in a baseline file
+  --update-baseline      Rewrite the baseline file with the current findings
   --no-color             Disable ANSI colors
   -h, --help             Show this help
   -v, --version          Print the version
@@ -64,6 +68,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     staged: false,
     json: false,
     sarif: false,
+    updateBaseline: false,
     noColor: false,
     help: false,
     version: false,
@@ -113,6 +118,13 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       index++;
     } else if (arg.startsWith("--explain=")) {
       options.explain = arg.slice("--explain=".length);
+    } else if (arg === "--baseline") {
+      options.baseline = takeValue(args, index, "--baseline");
+      index++;
+    } else if (arg.startsWith("--baseline=")) {
+      options.baseline = arg.slice("--baseline=".length);
+    } else if (arg === "--update-baseline") {
+      options.updateBaseline = true;
     } else if (arg.startsWith("-")) {
       throw new UsageError(`Unknown option: ${arg}`);
     } else {

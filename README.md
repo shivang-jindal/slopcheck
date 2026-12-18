@@ -65,6 +65,8 @@ slopcheck [path] [options]
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
+  --baseline <file>      Suppress findings recorded in a baseline file
+  --update-baseline      Rewrite the baseline file with the current findings
   --no-color             Disable ANSI colors
   -h, --help             Show help
   -v, --version          Print the version
@@ -91,6 +93,24 @@ directory are ignored.
 `--staged` is a shortcut for `git diff --cached`: it reports only lines in the
 index, which is what a pre-commit hook wants (see
 [`examples/pre-commit`](examples/pre-commit)).
+
+### Baseline (freeze existing findings)
+
+Adopting a linter on an old codebase usually means drowning in legacy findings.
+Record them once and fail only on new ones:
+
+```bash
+slopcheck . --baseline .slopcheck-baseline.json --update-baseline  # freeze
+slopcheck . --baseline .slopcheck-baseline.json                    # gate CI
+```
+
+Or set `"baseline": ".slopcheck-baseline.json"` in `slopcheck.json` and drop the
+flag. A baseline stores fingerprints of `rule + file + flagged text`, so entries
+survive line moves and unrelated edits. Entries are consumed one at a time: if
+two identical findings were frozen and you fix one, the other is reported again.
+Rule changes can invalidate entries; refresh the baseline after upgrading.
+Suppressed findings are reported as `suppressed` in the text, JSON and SARIF
+output and do not count toward the score.
 
 ## Rules
 
@@ -137,6 +157,7 @@ Create `slopcheck.json` at the root you scan:
 - `rules` accepts `"off"`, `"low"`, `"medium"`, `"high"`, or
   `{ "severity": ... }`.
 - `minSeverity` is the default threshold; `--min-severity` overrides it.
+- `baseline` points at a baseline file; `--baseline` overrides it.
 - The root `.gitignore` is respected in tree mode. `.git`, `node_modules`,
   lockfiles and minified assets are always skipped.
 
@@ -165,7 +186,7 @@ jobs:
 ```
 
 A ready-to-copy workflow lives in [`examples/slopcheck.yml`](examples/slopcheck.yml).
-Inputs: `path`, `diff`, `min-severity`, `config`, `sarif-file`.
+Inputs: `path`, `diff`, `min-severity`, `config`, `sarif-file`, `baseline`.
 
 ## Sample output
 

@@ -2,6 +2,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, HELP_TEXT, STAGED_DIFF_RANGE, UsageError } from "./args.ts";
+import { applyBaseline, baselineFingerprints, loadBaseline, writeBaseline } from "./baseline.ts";
 import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
 import { explainRule, listRules } from "./explain.ts";
@@ -36,11 +37,32 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
 
     const minSeverity = options.minSeverity ?? loaded.config.minSeverity;
     const config = { ...loaded.config, minSeverity };
-    const result = await scan({
+    const baselinePath = options.baseline ?? loaded.config.baseline ?? undefined;
+    if (options.updateBaseline && baselinePath === undefined) {
+      throw new UsageError(
+        '--update-baseline needs a baseline file: pass --baseline <file> or set "baseline" in slopcheck.json.',
+      );
+    }
+
+    const scanned = await scan({
       root: path.resolve(options.path),
       config,
       diffRange: options.staged ? STAGED_DIFF_RANGE : options.diff,
     });
+
+    let result = scanned;
+    if (baselinePath !== undefined) {
+      const file = path.resolve(baselinePath);
+      if (options.updateBaseline) {
+        const written = await writeBaseline(file, scanned.findings);
+        process.stderr.write(
+          `slopcheck: baseline updated: ${baselinePath} (${written} fingerprint(s)).\n`,
+        );
+        result = applyBaseline(scanned, baselineFingerprints(scanned.findings), minSeverity);
+      } else {
+        result = applyBaseline(scanned, await loadBaseline(file), minSeverity);
+      }
+    }
 
     const color =
       !options.json &&

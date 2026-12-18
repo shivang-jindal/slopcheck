@@ -9,6 +9,8 @@ export interface ResolvedConfig {
   ignore: string[];
   rules: Record<string, RuleSetting>;
   minSeverity: Severity;
+  /** Baseline file of known findings, or null. */
+  baseline: string | null;
 }
 
 export interface ConfigLoadResult {
@@ -18,7 +20,7 @@ export interface ConfigLoadResult {
 }
 
 export function defaultConfig(): ResolvedConfig {
-  return { ignore: [], rules: {}, minSeverity: "high" };
+  return { ignore: [], rules: {}, minSeverity: "high", baseline: null };
 }
 
 function isRuleSetting(value: unknown): value is RuleSetting {
@@ -62,6 +64,13 @@ function parseConfig(raw: unknown, file: string): ResolvedConfig {
       throw new Error(`Config ${file}: "minSeverity" must be "low", "medium" or "high".`);
     }
     config.minSeverity = input.minSeverity;
+  }
+
+  if (input.baseline !== undefined) {
+    if (typeof input.baseline !== "string" || input.baseline.trim() === "") {
+      throw new Error(`Config ${file}: "baseline" must be a non-empty file path.`);
+    }
+    config.baseline = input.baseline;
   }
 
   return config;

@@ -102,6 +102,44 @@ test("cli: a config can turn a rule off", async () => {
   assert.equal(result.status, 0);
 });
 
+test("cli: --update-baseline freezes findings and new ones still fail", async () => {
+  const project = await makeTempDir();
+  const store = await makeTempDir();
+  const file = path.join(project, "app.ts");
+  const baselineFile = path.join(store, "baseline.json");
+  await writeFile(file, "console.log('old');\n");
+
+  const update = run([project, "--baseline", baselineFile, "--update-baseline", "--min-severity", "low"]);
+  assert.equal(update.status, 0);
+  assert.match(update.stderr, /baseline updated/);
+
+  const clean = run([project, "--baseline", baselineFile, "--min-severity", "low"]);
+  assert.equal(clean.status, 0);
+  assert.match(clean.stdout, /No new slop/);
+  assert.match(clean.stdout, /suppressed by baseline/);
+
+  await writeFile(file, "console.log('old');\ndebugger;\n");
+  const regressed = run([project, "--baseline", baselineFile, "--min-severity", "low"]);
+  assert.equal(regressed.status, 1);
+  assert.match(regressed.stdout, /SLOP004/);
+});
+
+test("cli: a missing baseline file exits 2", async () => {
+  const project = await makeTempDir();
+  await writeFile(path.join(project, "app.ts"), "console.log('x');\n");
+  const result = run([project, "--baseline", path.join(project, "nope.json")]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Baseline file not found/);
+});
+
+test("cli: --update-baseline without a baseline path exits 2", async () => {
+  const project = await makeTempDir();
+  await writeFile(path.join(project, "app.ts"), "console.log('x');\n");
+  const result = run([project, "--update-baseline"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /--update-baseline needs a baseline file/);
+});
+
 test("cli: a missing config file exits 2", () => {
   const result = run(["fixtures/SLOP007", "--config", "does-not-exist.json"]);
   assert.equal(result.status, 2);

@@ -55,6 +55,14 @@ test("args: parses --explain in both forms", () => {
   assert.throws(() => parseArgs(["--explain"]), UsageError);
 });
 
+test("args: parses baseline flags", () => {
+  const options = parseArgs(["--baseline", "b.json", "--update-baseline"]);
+  assert.equal(options.baseline, "b.json");
+  assert.equal(options.updateBaseline, true);
+  assert.equal(parseArgs(["--baseline=c.json"]).baseline, "c.json");
+  assert.equal(parseArgs([]).updateBaseline, false);
+});
+
 test("args: --staged is a flag, and conflicts with --diff", () => {
   assert.equal(parseArgs(["--staged"]).staged, true);
   assert.equal(parseArgs([]).staged, false);

@@ -43,13 +43,13 @@ export function formatText(result: ScanResult, options: ReportOptions): string {
   );
 
   if (result.findings.length === 0) {
+    const headline =
+      result.suppressed > 0
+        ? `OK  No new slop in ${result.filesScanned} file(s) (${result.suppressed} suppressed by baseline).`
+        : `OK  No slop found in ${result.filesScanned} file(s).`;
     out.push("");
     out.push(
-      paint(
-        `OK  No slop found in ${result.filesScanned} file(s). Slop score: 0/100 (clean).`,
-        CODES.green,
-        color,
-      ),
+      paint(`${headline} Slop score: ${result.score}/100 (${scoreLabel(result.score)}).`, CODES.green, color),
     );
     return out.join("\n");
   }
@@ -75,6 +75,9 @@ export function formatText(result: ScanResult, options: ReportOptions): string {
   out.push(`  ${paint("high", CODES.red, color)}    ${result.counts.high}`);
   out.push(`  ${paint("medium", CODES.yellow, color)}  ${result.counts.medium}`);
   out.push(`  ${paint("low", CODES.cyan, color)}     ${result.counts.low}`);
+  if (result.suppressed > 0) {
+    out.push(`  ${paint(`baseline: ${result.suppressed} suppressed`, CODES.dim, color)}`);
+  }
   out.push("");
   out.push(
     `Slop score: ${paint(`${result.score}/100`, CODES.bold, color)} (${scoreLabel(result.score)})`,

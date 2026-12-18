@@ -1,5 +1,15 @@
 export { scan } from "./engine.ts";
 export type { ScanOptions, ScanResult } from "./engine.ts";
+export {
+  applyBaseline,
+  baselineFingerprints,
+  filterByBaseline,
+  loadBaseline,
+  writeBaseline,
+} from "./baseline.ts";
+export type { BaselineDocument, BaselineFilterResult } from "./baseline.ts";
+export { findingFingerprint } from "./fingerprint.ts";
+export { explainRule, findRule, listRules } from "./explain.ts";
 export { loadConfig, defaultConfig } from "./config.ts";
 export type { ResolvedConfig, RuleSetting, ConfigLoadResult } from "./config.ts";
 export { ALL_RULES, RULES_BY_ID } from "./rules/index.ts";

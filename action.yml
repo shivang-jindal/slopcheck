@@ -26,6 +26,10 @@ inputs:
     description: When set, write a SARIF report to this path for GitHub code scanning instead of the text report.
     required: false
     default: ""
+  baseline:
+    description: Optional baseline file of known findings to suppress.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -40,6 +44,7 @@ runs:
         SLOPCHECK_MIN_SEVERITY: ${{ inputs.min-severity }}
         SLOPCHECK_CONFIG: ${{ inputs.config }}
         SLOPCHECK_SARIF: ${{ inputs.sarif-file }}
+        SLOPCHECK_BASELINE: ${{ inputs.baseline }}
       run: |
         args=("$SLOPCHECK_PATH" --min-severity "$SLOPCHECK_MIN_SEVERITY")
         if [ -n "$SLOPCHECK_DIFF" ]; then
@@ -47,6 +52,9 @@ runs:
         fi
         if [ -n "$SLOPCHECK_CONFIG" ]; then
           args+=(--config "$SLOPCHECK_CONFIG")
+        fi
+        if [ -n "$SLOPCHECK_BASELINE" ]; then
+          args+=(--baseline "$SLOPCHECK_BASELINE")
         fi
         if [ -n "$SLOPCHECK_SARIF" ]; then
           node "$GITHUB_ACTION_PATH/src/cli.ts" "${args[@]}" --sarif > "$SLOPCHECK_SARIF"
