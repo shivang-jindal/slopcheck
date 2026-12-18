@@ -63,6 +63,7 @@ slopcheck [path] [options]
   --json                 Machine-readable report
   --sarif                SARIF 2.1.0 report for GitHub code scanning
   --lsp                  LSP-style diagnostics (0-based ranges) as JSON
+  --github               GitHub Actions annotations
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
@@ -321,6 +322,25 @@ LSP numbers (`high` → 1 error, `medium` → 2 warning, `low` → 3 information
 and `data.fix` carries the same hint as the text report. `--lsp` cannot be
 combined with `--json` or `--sarif`.
 
+### GitHub annotations (`--github`)
+
+`--github` prints GitHub Actions workflow commands instead of a report, one
+annotation per finding:
+
+```text
+::error file=src/api.ts,line=42,title=SLOP002 empty-catch (high)::Empty catch block swallows the error. Fix: ...
+```
+
+`high` maps to `error`, `medium` to `warning`, `low` to `notice`. File, line,
+end line and column are included, so the annotations land on the right line in
+a pull request. Run it in a workflow step:
+
+```yaml
+- run: npx @nexhigh/slopcheck . --diff origin/${{ github.base_ref }}...HEAD --github
+```
+
+`--github` cannot be combined with `--json`, `--sarif` or `--lsp`.
+
 ## Scoring
 
 Each finding is weighted by severity (`low` 0.5, `medium` 2, `high` 5). The
@@ -359,7 +379,7 @@ The score is a signal, not a grade. **The exit code is driven by
 ## Development
 
 ```bash
-npm test        # node --test, 134 tests, fixtures for every rule
+npm test        # node --test, 138 tests, fixtures for every rule
 npm run check   # scan this repository with slopcheck.json
 node src/cli.ts --help
 ```

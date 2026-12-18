@@ -304,6 +304,43 @@ export function formatLsp(result: ScanResult, options: ReportOptions): string {
   );
 }
 
+const GITHUB_LEVEL: Record<Severity, "error" | "warning" | "notice"> = {
+  high: "error",
+  medium: "warning",
+  low: "notice",
+};
+
+function escapeGithubData(value: string): string {
+  return value.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+}
+
+function escapeGithubProperty(value: string): string {
+  return escapeGithubData(value).replace(/:/g, "%3A").replace(/,/g, "%2C");
+}
+
+/**
+ * GitHub Actions workflow commands: one annotation per finding, so a PR shows
+ * the finding on the changed file. There are no line numbers to point at, so
+ * annotations are file-level.
+ */
+export function formatGithub(result: ScanResult): string {
+  return result.findings
+    .map((finding) => {
+      const level = GITHUB_LEVEL[finding.severity];
+      const title = escapeGithubProperty(`${finding.ruleId} ${finding.ruleName} (${finding.severity})`);
+      const file = escapeGithubProperty(finding.file);
+      const message = finding.fix ? `${finding.message} Fix: ${finding.fix}` : finding.message;
+      const properties = [`file=${file}`, `line=${finding.line}`];
+      if (finding.endLine !== undefined && finding.endLine !== finding.line) {
+        properties.push(`endLine=${finding.endLine}`);
+      }
+      if (finding.column !== undefined) properties.push(`col=${finding.column}`);
+      properties.push(`title=${title}`);
+      return `::${level} ${properties.join(",")}::${escapeGithubData(message)}`;
+    })
+    .join("\n");
+}
+
 export function formatJson(result: ScanResult, options: ReportOptions): string {
   return JSON.stringify(
     {

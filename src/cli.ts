@@ -7,7 +7,7 @@ import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
 import { explainRule, listRules, renderRuleDocs } from "./explain.ts";
 import { applyFixes } from "./fix.ts";
-import { formatJson, formatLsp, formatSarif, formatText } from "./report.ts";
+import { formatGithub, formatJson, formatLsp, formatSarif, formatText } from "./report.ts";
 import { SEVERITY_RANK } from "./types.ts";
 import { VERSION } from "./version.ts";
 
@@ -97,6 +97,7 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
       !options.json &&
       !options.sarif &&
       !options.lsp &&
+      !options.github &&
       !options.noColor &&
       process.stdout.isTTY === true &&
       process.env.NO_COLOR === undefined;
@@ -105,9 +106,11 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
       ? formatSarif(result, reportOptions)
       : options.lsp
         ? formatLsp(result, reportOptions)
-        : options.json
-          ? formatJson(result, reportOptions)
-          : formatText(result, reportOptions);
+        : options.github
+          ? formatGithub(result)
+          : options.json
+            ? formatJson(result, reportOptions)
+            : formatText(result, reportOptions);
 
     process.stdout.write(`${output}\n`);
     return result.failing > 0 ? 1 : 0;

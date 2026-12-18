@@ -163,6 +163,20 @@ test("cli: an unknown rule in config warns without failing", async () => {
   assert.match(result.stderr, /unknown rule "SLOP999"/);
 });
 
+test("cli: --github emits workflow annotations", () => {
+  const result = run(["fixtures/SLOP007", "--github"]);
+  assert.equal(result.status, 1);
+  const lines = result.stdout.trim().split("\n");
+  assert.equal(lines.length, 3);
+  assert.match(lines[0] ?? "", /^::error file=bad\.ts,line=2,title=SLOP007 generic-error \(high\)::/);
+});
+
+test("cli: --github cannot be combined with --sarif", () => {
+  const result = run(["fixtures/SLOP007", "--github", "--sarif"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /cannot be combined/);
+});
+
 test("cli: --lsp emits parseable LSP diagnostics", () => {
   const result = run(["fixtures/SLOP007", "--lsp"]);
   assert.equal(result.status, 1);

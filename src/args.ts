@@ -10,6 +10,7 @@ export interface CliOptions {
   json: boolean;
   sarif: boolean;
   lsp: boolean;
+  github: boolean;
   noColor: boolean;
   minSeverity?: Severity;
   config?: string;
@@ -41,6 +42,7 @@ Options:
   --json                 Print a machine-readable JSON report
   --sarif                Print a SARIF 2.1.0 report for GitHub code scanning
   --lsp                  Print LSP-style diagnostics (0-based ranges) as JSON
+  --github               Print GitHub Actions annotations
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
@@ -75,6 +77,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     json: false,
     sarif: false,
     lsp: false,
+    github: false,
     updateBaseline: false,
     fix: false,
     noColor: false,
@@ -101,6 +104,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       options.sarif = true;
     } else if (arg === "--lsp") {
       options.lsp = true;
+    } else if (arg === "--github") {
+      options.github = true;
     } else if (arg === "--no-color") {
       options.noColor = true;
     } else if (arg === "--diff") {
@@ -158,6 +163,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   }
   if (options.lsp && (options.json || options.sarif)) {
     throw new UsageError("--lsp cannot be combined with --json or --sarif.");
+  }
+  if (options.github && (options.json || options.sarif || options.lsp)) {
+    throw new UsageError("--github cannot be combined with --json, --sarif or --lsp.");
   }
   if (options.fix && options.updateBaseline) {
     throw new UsageError("--fix and --update-baseline cannot be combined; fix first, then refresh the baseline.");

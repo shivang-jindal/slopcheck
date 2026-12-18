@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatLsp, formatText } from "../src/report.ts";
+import { formatGithub, formatLsp, formatText } from "../src/report.ts";
 import { makeFinding, makeResult } from "./helpers.ts";
 
 const OPTIONS = { color: false, minSeverity: "high" as const, version: "0.1.0" };
@@ -107,4 +107,36 @@ test("lsp: diagnostics are grouped per file with 0-based ranges and numeric seve
   assert.deepEqual(todo?.range.end, { line: 3, character: 0 });
 
   assert.equal(report.publishes[1]?.diagnostics[0]?.severity, 2);
+});
+
+test("github: one annotation per finding with mapped levels and escaped text", () => {
+  const output = formatGithub(
+    makeResult([
+      makeFinding({
+        file: "src/a.ts",
+        severity: "high",
+        ruleId: "SLOP002",
+        ruleName: "empty-catch",
+        message: "Bad % thing\nnext",
+        fix: "Fix it.",
+      }),
+      makeFinding({ file: "b.ts", severity: "medium", line: 2 }),
+      makeFinding({ file: "c.ts", severity: "low", line: 3 }),
+    ]),
+  );
+  const lines = output.split("\n");
+  assert.equal(lines.length, 3);
+  assert.equal(
+    lines[0],
+    "::error file=src/a.ts,line=3,title=SLOP002 empty-catch (high)::Bad %25 thing%0Anext Fix: Fix it.",
+  );
+  assert.match(lines[1] ?? "", /^::warning file=b\.ts,line=2,title=SLOP004 debug-leftover \(medium\)::/);
+  assert.match(lines[2] ?? "", /^::notice file=c\.ts,line=3/);
+  assert.equal(formatGithub(makeResult([])), "");
+});
+
+test("github: commas and colons in properties are escaped", () => {
+  const output = formatGithub(makeResult([makeFinding({ file: "a,b:c.ts", ruleName: "x,y" })]));
+  assert.match(output, /file=a%2Cb%3Ac\.ts,line=3/);
+  assert.match(output, /title=SLOP004 x%2Cy \(medium\)/);
 });
