@@ -69,6 +69,7 @@ export const restatingComment: Rule = {
           line: context.lines[index].number,
           message: "Comment restates the next line of code.",
           fix: "Explain why the code exists, not what it does. If it says the same thing, delete it.",
+          fixEdit: { description: "Delete the restating comment." },
         });
       }
     }

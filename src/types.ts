@@ -33,6 +33,20 @@ export interface RuleFinding {
   endLine?: number;
   message: string;
   fix?: string;
+  /** Present when `--fix` can apply this finding automatically. */
+  fixEdit?: RuleFix;
+}
+
+/**
+ * A machine-applicable fix. Only whole-line deletions are supported: they are
+ * the edits a line-based linter can make without guessing at formatting.
+ */
+export interface RuleFix {
+  /** 1-based first line to delete. Defaults to the finding line. */
+  startLine?: number;
+  /** 1-based last line to delete. Defaults to endLine or the finding line. */
+  endLine?: number;
+  description: string;
 }
 
 export interface RuleExample {
@@ -62,4 +76,5 @@ export interface Finding {
   endLine?: number;
   snippet: string;
   fix?: string;
+  fixEdit?: RuleFix;
 }

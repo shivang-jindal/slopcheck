@@ -17,6 +17,7 @@ export interface CliOptions {
   docs: boolean;
   baseline?: string;
   updateBaseline: boolean;
+  fix: boolean;
   help: boolean;
   version: boolean;
 }
@@ -46,6 +47,7 @@ Options:
   --docs                 Print the full Markdown rule reference
   --baseline <file>      Suppress findings recorded in a baseline file
   --update-baseline      Rewrite the baseline file with the current findings
+  --fix                  Delete the lines behind the safest findings, then rescan
   --no-color             Disable ANSI colors
   -h, --help             Show this help
   -v, --version          Print the version
@@ -74,6 +76,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     sarif: false,
     lsp: false,
     updateBaseline: false,
+    fix: false,
     noColor: false,
     docs: false,
     help: false,
@@ -135,6 +138,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       options.baseline = arg.slice("--baseline=".length);
     } else if (arg === "--update-baseline") {
       options.updateBaseline = true;
+    } else if (arg === "--fix") {
+      options.fix = true;
     } else if (arg.startsWith("-")) {
       throw new UsageError(`Unknown option: ${arg}`);
     } else {
@@ -153,6 +158,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
   }
   if (options.lsp && (options.json || options.sarif)) {
     throw new UsageError("--lsp cannot be combined with --json or --sarif.");
+  }
+  if (options.fix && options.updateBaseline) {
+    throw new UsageError("--fix and --update-baseline cannot be combined; fix first, then refresh the baseline.");
   }
   if (positionals[0]) options.path = positionals[0];
   return options;

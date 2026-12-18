@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fixture, makeTempDir, repoRoot } from "./helpers.ts";
 
@@ -192,6 +192,42 @@ test("cli: inline suppression comments are reported as ignored", async () => {
   const report = JSON.parse(result.stdout);
   assert.equal(report.ignored, 1);
   assert.equal(report.total, 1);
+});
+
+test("cli: --fix deletes safe findings and rescans", async () => {
+  const project = await makeTempDir();
+  const file = path.join(project, "app.ts");
+  await writeFile(
+    file,
+    [
+      "// fetch user",
+      "const user = fetchUser(id);",
+      "// const total = items.reduce(sum);",
+      "// if (total > 0) {",
+      "//   return total;",
+      "// }",
+      "debugger;",
+      "console.log('kept');",
+    ].join("\n") + "\n",
+  );
+
+  const result = run([project, "--fix", "--min-severity", "low", "--no-color"]);
+  assert.equal(result.status, 1, "the console.log finding remains");
+  assert.match(result.stderr, /fixed 3 finding\(s\) in 1 file\(s\)/);
+
+  const fixed = await readFile(file, "utf8");
+  assert.doesNotMatch(fixed, /fetch user/);
+  assert.doesNotMatch(fixed, /debugger/);
+  assert.doesNotMatch(fixed, /const total/);
+  assert.match(fixed, /console\.log\('kept'\)/);
+  assert.match(fixed, /const user = fetchUser\(id\);/);
+});
+
+test("cli: --fix and --update-baseline cannot be combined", async () => {
+  const project = await makeTempDir();
+  const result = run([project, "--fix", "--update-baseline", "--baseline", path.join(project, "b.json")]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /cannot be combined/);
 });
 
 test("cli: a missing config file exits 2", () => {

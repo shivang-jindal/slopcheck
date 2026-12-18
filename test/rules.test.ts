@@ -56,3 +56,19 @@ test("SLOP004 does not flag markdown code samples", async () => {
     [],
   );
 });
+
+test("fixable rules mark only their safest findings", async () => {
+  const restating = await scan({ root: fixture("SLOP003"), config: isolatedConfig("SLOP003") });
+  assert.ok(restating.findings.length > 0);
+  assert.ok(restating.findings.every((finding) => finding.fixEdit !== undefined));
+
+  const commented = await scan({ root: fixture("SLOP006"), config: isolatedConfig("SLOP006") });
+  const block = commented.findings[0];
+  assert.ok(block?.fixEdit);
+  assert.equal(block?.fixEdit.startLine, block?.line);
+  assert.equal(block?.fixEdit.endLine, block?.endLine);
+
+  const debug = await scan({ root: fixture("SLOP004"), config: isolatedConfig("SLOP004") });
+  assert.ok(debug.findings.find((finding) => finding.snippet.includes("debugger"))?.fixEdit);
+  assert.equal(debug.findings.find((finding) => finding.snippet.includes("console.log"))?.fixEdit, undefined);
+});

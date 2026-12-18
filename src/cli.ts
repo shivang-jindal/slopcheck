@@ -6,7 +6,9 @@ import { applyBaseline, baselineFingerprints, loadBaseline, writeBaseline } from
 import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
 import { explainRule, listRules, renderRuleDocs } from "./explain.ts";
+import { applyFixes } from "./fix.ts";
 import { formatJson, formatLsp, formatSarif, formatText } from "./report.ts";
+import { SEVERITY_RANK } from "./types.ts";
 import { VERSION } from "./version.ts";
 
 export async function main(argv: readonly string[] = process.argv): Promise<number> {
@@ -45,11 +47,12 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
       );
     }
 
-    const scanned = await scan({
+    const scanOptions = {
       root: path.resolve(options.path),
       config,
       diffRange: options.staged ? STAGED_DIFF_RANGE : options.diff,
-    });
+    };
+    const scanned = await scan(scanOptions);
 
     let result = scanned;
     if (baselinePath !== undefined) {
@@ -62,6 +65,31 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
         result = applyBaseline(scanned, baselineFingerprints(scanned.findings), minSeverity);
       } else {
         result = applyBaseline(scanned, await loadBaseline(file), minSeverity);
+      }
+    }
+
+    if (options.fix) {
+      const targets = result.findings.filter(
+        (finding) => finding.fixEdit && SEVERITY_RANK[finding.severity] >= SEVERITY_RANK[minSeverity],
+      );
+      if (targets.length > 0) {
+        const applied = await applyFixes(result.root, targets);
+        if (applied.fixed > 0) {
+          const files = applied.changes.map((change) => `${change.file} (${change.rules.join(", ")})`).join(", ");
+          process.stderr.write(
+            `slopcheck: fixed ${applied.fixed} finding(s) in ${applied.filesChanged} file(s): ${files}.\n`,
+          );
+        }
+        if (applied.skipped > 0) {
+          process.stderr.write(`slopcheck: could not apply ${applied.skipped} fix(es).\n`);
+        }
+        if (applied.fixed > 0) {
+          const rescanned = await scan(scanOptions);
+          result =
+            baselinePath === undefined
+              ? rescanned
+              : applyBaseline(rescanned, await loadBaseline(path.resolve(baselinePath)), minSeverity);
+        }
       }
     }
 

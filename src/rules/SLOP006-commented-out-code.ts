@@ -35,6 +35,11 @@ export const commentedOutCode: Rule = {
             endLine: block[block.length - 1].line,
             message: `Commented-out code block (${block.length} lines).`,
             fix: "Delete it. Version control remembers, and commented code rots silently.",
+            fixEdit: {
+              startLine: block[0].line,
+              endLine: block[block.length - 1].line,
+              description: "Delete the commented-out code block.",
+            },
           });
         }
       }

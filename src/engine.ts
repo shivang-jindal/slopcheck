@@ -196,6 +196,7 @@ function scanLines(
         endLine: item.endLine,
         snippet: truncate((lines[item.line - 1]?.text ?? "").trim(), 160),
         fix: item.fix,
+        fixEdit: item.fixEdit,
       });
     }
   }

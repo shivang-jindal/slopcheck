@@ -69,6 +69,7 @@ slopcheck [path] [options]
   --docs                 Print the full Markdown rule reference
   --baseline <file>      Suppress findings recorded in a baseline file
   --update-baseline      Rewrite the baseline file with the current findings
+  --fix                  Delete the lines behind the safest findings, then rescan
   --no-color             Disable ANSI colors
   -h, --help             Show help
   -v, --version          Print the version
@@ -113,6 +114,24 @@ two identical findings were frozen and you fix one, the other is reported again.
 Rule changes can invalidate entries; refresh the baseline after upgrading.
 Suppressed findings are reported as `suppressed` in the text, JSON and SARIF
 output and do not count toward the score.
+
+### Autofix (for the safest rules only)
+
+`--fix` deletes whole lines for the three findings where deletion cannot change
+what the program does:
+
+| Rule | Fixed |
+| --- | --- |
+| SLOP003 | the restating comment line |
+| SLOP006 | the whole commented-out code block |
+| SLOP004 | a standalone `debugger;` statement |
+
+It never rewrites expressions: a `console.log(user)` that is removed could drop
+a getter or a call with side effects, so those stay reported with their fix
+hint. Only findings at or above `--min-severity` (after baseline suppression)
+are fixed, the file is rescanned, and the normal report and exit code describe
+what remains. Review the edit like any other change; `--fix` cannot be combined
+with `--update-baseline`.
 
 ## Rules
 
@@ -334,19 +353,21 @@ The score is a signal, not a grade. **The exit code is driven by
   deliberate defaults); `SLOP004` may flag a Python CLI's legitimate output.
 - It does not replace tests, types or review. It catches the obvious half-work
   so humans can spend time on the subtle half-work.
-- No auto-fix yet. Every finding includes a fix hint instead.
+- `--fix` only deletes whole lines for three rules; everything else keeps its
+  fix hint for a human.
 
 ## Development
 
 ```bash
-npm test        # node --test, 106 tests, fixtures for every rule
+npm test        # node --test, 134 tests, fixtures for every rule
 npm run check   # scan this repository with slopcheck.json
 node src/cli.ts --help
 ```
 
 Layout: `src/rules/` one file per rule, `src/engine.ts` discovery and dispatch,
 `src/diff.ts` unified-diff parsing, `src/config.ts`, `src/report.ts`,
-`src/baseline.ts` fingerprint suppression, `src/explain.ts` rule docs,
+`src/baseline.ts` fingerprint suppression, `src/suppressions.ts` inline markers,
+`src/fix.ts` autofix, `src/explain.ts` rule docs,
 `src/cli.ts`. Tests live in `test/`, fixtures in `fixtures/`.
 
 ## License

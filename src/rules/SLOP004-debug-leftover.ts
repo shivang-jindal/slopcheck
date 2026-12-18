@@ -45,11 +45,17 @@ export const debugLeftover: Rule = {
       }
       if (label === null) continue;
 
-      findings.push({
+      const finding: RuleFinding = {
         line: line.number,
         message: `Leftover debug code: ${label}.`,
         fix: "Remove it, or switch to a structured logger with a level. Debug leftovers leak noise and data into production.",
-      });
+      };
+      // Only a standalone `debugger;` line is safe to delete automatically:
+      // debug output can wrap expressions with side effects.
+      if (label === "debugger statement" && /^debugger\s*;?$/.test(line.text.trim())) {
+        finding.fixEdit = { description: "Delete the debugger statement." };
+      }
+      findings.push(finding);
     }
     return findings;
   },
