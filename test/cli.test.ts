@@ -140,6 +140,15 @@ test("cli: --update-baseline without a baseline path exits 2", async () => {
   assert.match(result.stderr, /--update-baseline needs a baseline file/);
 });
 
+test("cli: an unknown rule in config warns without failing", async () => {
+  const directory = await makeTempDir();
+  const configFile = path.join(directory, "slopcheck.json");
+  await writeFile(configFile, JSON.stringify({ rules: { SLOP999: "high" } }));
+  const result = run(["fixtures/SLOP009", "--config", configFile]);
+  assert.equal(result.status, 0);
+  assert.match(result.stderr, /unknown rule "SLOP999"/);
+});
+
 test("cli: a missing config file exits 2", () => {
   const result = run(["fixtures/SLOP007", "--config", "does-not-exist.json"]);
   assert.equal(result.status, 2);

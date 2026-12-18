@@ -7,7 +7,6 @@ import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
 import { explainRule, listRules } from "./explain.ts";
 import { formatJson, formatSarif, formatText } from "./report.ts";
-import { RULES_BY_ID } from "./rules/index.ts";
 import { VERSION } from "./version.ts";
 
 export async function main(argv: readonly string[] = process.argv): Promise<number> {
@@ -29,10 +28,8 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
     }
 
     const loaded = await loadConfig(options.config, process.cwd());
-    for (const ruleId of Object.keys(loaded.config.rules)) {
-      if (!RULES_BY_ID.has(ruleId)) {
-        process.stderr.write(`slopcheck: warning: unknown rule "${ruleId}" in config.\n`);
-      }
+    for (const warning of loaded.warnings) {
+      process.stderr.write(`slopcheck: warning: ${warning}.\n`);
     }
 
     const minSeverity = options.minSeverity ?? loaded.config.minSeverity;

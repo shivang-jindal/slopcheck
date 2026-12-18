@@ -61,6 +61,16 @@ test("loadConfig rejects an invalid severity", async () => {
   await assert.rejects(() => loadConfig(undefined, directory), /must be "off"/);
 });
 
+test("loadConfig warns about unknown rule ids", async () => {
+  const directory = await makeTempDir();
+  await writeFile(
+    path.join(directory, "slopcheck.json"),
+    JSON.stringify({ rules: { SLOP999: "high", SLOP001: "off" } }),
+  );
+  const loaded = await loadConfig(undefined, directory);
+  assert.deepEqual(loaded.warnings, ['unknown rule "SLOP999" in config']);
+});
+
 test("loadConfig rejects an invalid baseline", async () => {
   const directory = await makeTempDir();
   await writeFile(path.join(directory, "slopcheck.json"), JSON.stringify({ baseline: 42 }));

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { RULES_BY_ID } from "./rules/index.ts";
 import { isSeverity, type Severity } from "./types.ts";
 
 export type RuleSetting = Severity | "off";
@@ -27,7 +28,12 @@ function isRuleSetting(value: unknown): value is RuleSetting {
   return value === "off" || isSeverity(value);
 }
 
-function parseConfig(raw: unknown, file: string): ResolvedConfig {
+interface ParsedConfig {
+  config: ResolvedConfig;
+  warnings: string[];
+}
+
+function parseConfig(raw: unknown, file: string): ParsedConfig {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
     throw new Error(`Config ${file} must be a JSON object.`);
   }
@@ -58,6 +64,9 @@ function parseConfig(raw: unknown, file: string): ResolvedConfig {
       config.rules[ruleId] = setting;
     }
   }
+  const warnings = Object.keys(config.rules)
+    .filter((ruleId) => !RULES_BY_ID.has(ruleId))
+    .map((ruleId) => `unknown rule "${ruleId}" in config`);
 
   if (input.minSeverity !== undefined) {
     if (!isSeverity(input.minSeverity)) {
@@ -73,7 +82,7 @@ function parseConfig(raw: unknown, file: string): ResolvedConfig {
     config.baseline = input.baseline;
   }
 
-  return config;
+  return { config, warnings };
 }
 
 /**
@@ -107,5 +116,6 @@ export async function loadConfig(
     throw new Error(`Invalid JSON in config ${file}: ${(error as Error).message}`);
   }
 
-  return { config: parseConfig(raw, file), path: file, warnings: [] };
+  const parsed = parseConfig(raw, file);
+  return { config: parsed.config, path: file, warnings: parsed.warnings };
 }
