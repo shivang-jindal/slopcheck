@@ -72,6 +72,12 @@ test("cli: --sarif emits a parseable SARIF report", () => {
   assert.ok(report.runs[0].results[0].locations[0].physicalLocation.region.startLine > 0);
 });
 
+test("cli: --staged requires a directory", () => {
+  const result = run(["--staged", "fixtures/SLOP004/bad.ts"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /requires a directory/);
+});
+
 test("cli: --json and --sarif cannot be combined", () => {
   const result = run(["fixtures/SLOP007", "--json", "--sarif"]);
   assert.equal(result.status, 2);

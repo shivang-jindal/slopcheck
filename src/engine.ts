@@ -230,7 +230,9 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
       await mapLimit(files, IO_CONCURRENCY, (relPath) => collect(relPath, null));
     }
   } else {
-    if (options.diffRange) throw new Error("--diff requires a directory path, not a file.");
+    if (options.diffRange) {
+      throw new Error("--diff/--staged requires a directory path, not a file.");
+    }
     const relPath = path.basename(root);
     const lines = await loadLines(root, null);
     if (!lines) throw new Error(`Not a readable text file: ${root}`);
