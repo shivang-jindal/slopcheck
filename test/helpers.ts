@@ -53,6 +53,7 @@ export function makeResult(findings: Finding[], extra: Partial<ScanResult> = {})
     total: findings.length,
     failing: findings.filter((finding) => finding.severity === "high").length,
     suppressed: 0,
+    ignored: 0,
     ...extra,
   };
 }

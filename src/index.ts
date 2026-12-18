@@ -15,6 +15,8 @@ export type { ResolvedConfig, RuleSetting, ConfigLoadResult } from "./config.ts"
 export { ALL_RULES, RULES_BY_ID } from "./rules/index.ts";
 export { computeScore, scoreLabel } from "./score.ts";
 export { parseUnifiedDiff, getDiffAddedLines } from "./diff.ts";
+export { isSuppressed, parseSuppressions } from "./suppressions.ts";
+export type { Suppressions } from "./suppressions.ts";
 export { isIgnored, matchesPattern, parseGitignore } from "./glob.ts";
 export { SEVERITIES, SEVERITY_RANK, isSeverity } from "./types.ts";
 export type { Finding, Rule, RuleContext, RuleFinding, Severity, SourceLine } from "./types.ts";

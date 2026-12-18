@@ -4,6 +4,7 @@ import { getDiffAddedLines, getRepoPrefix } from "./diff.ts";
 import { hasNegation, isIgnored, normalizePath, parseGitignore } from "./glob.ts";
 import { ALL_RULES } from "./rules/index.ts";
 import { computeScore } from "./score.ts";
+import { isSuppressed, parseSuppressions } from "./suppressions.ts";
 import { SEVERITY_RANK, type Finding, type RuleContext, type Severity, type SourceLine } from "./types.ts";
 import type { ResolvedConfig } from "./config.ts";
 import { truncate } from "./rules/helpers.ts";
@@ -51,6 +52,8 @@ export interface ScanResult {
   failing: number;
   /** Findings hidden by a baseline file. */
   suppressed: number;
+  /** Findings hidden by inline `slopcheck-ignore-*` comments. */
+  ignored: number;
 }
 
 function isSkippedName(relPath: string): boolean {
@@ -162,12 +165,14 @@ function scanLines(
   lines: SourceLine[],
   config: ResolvedConfig,
   output: Finding[],
-): void {
+): number {
   const context: RuleContext = {
     relPath,
     lines,
     text: lines.map((line) => line.text).join("\n"),
   };
+  const suppressions = parseSuppressions(lines.map((line) => line.text));
+  let ignored = 0;
 
   for (const rule of ALL_RULES) {
     const setting = config.rules[rule.id] ?? rule.defaultSeverity;
@@ -176,6 +181,10 @@ function scanLines(
     for (const item of rule.check(context)) {
       const endLine = item.endLine ?? item.line;
       if (!hasAddedLine(lines, item.line, endLine)) continue;
+      if (isSuppressed(suppressions, item.line, rule.id)) {
+        ignored++;
+        continue;
+      }
       output.push({
         ruleId: rule.id,
         ruleName: rule.name,
@@ -190,6 +199,7 @@ function scanLines(
       });
     }
   }
+  return ignored;
 }
 
 export async function scan(options: ScanOptions): Promise<ScanResult> {
@@ -201,13 +211,14 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
   const patterns = await buildIgnorePatterns(rootDirectory, options.config);
   const findings: Finding[] = [];
   let filesScanned = 0;
+  let ignored = 0;
 
   if (info.isDirectory()) {
     const collect = async (relPath: string, added: Set<number> | null): Promise<void> => {
       const lines = await loadLines(path.join(root, relPath), added);
       if (!lines) return;
       filesScanned++;
-      scanLines(relPath, lines, options.config, findings);
+      ignored += scanLines(relPath, lines, options.config, findings);
     };
 
     if (options.diffRange) {
@@ -237,7 +248,7 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
     const lines = await loadLines(root, null);
     if (!lines) throw new Error(`Not a readable text file: ${root}`);
     filesScanned = 1;
-    scanLines(relPath, lines, options.config, findings);
+    ignored = scanLines(relPath, lines, options.config, findings);
   }
 
   const seen = new Set<string>();
@@ -271,5 +282,6 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
     total: unique.length,
     failing,
     suppressed: 0,
+    ignored,
   };
 }

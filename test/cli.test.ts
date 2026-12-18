@@ -155,6 +155,19 @@ test("cli: an unknown rule in config warns without failing", async () => {
   assert.match(result.stderr, /unknown rule "SLOP999"/);
 });
 
+test("cli: inline suppression comments are reported as ignored", async () => {
+  const project = await makeTempDir();
+  await writeFile(
+    path.join(project, "app.ts"),
+    ["// slopcheck-ignore-next-line", "console.log('x');", "console.log('y');"].join("\n"),
+  );
+  const result = run([project, "--json", "--min-severity", "low"]);
+  assert.equal(result.status, 1);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.ignored, 1);
+  assert.equal(report.total, 1);
+});
+
 test("cli: a missing config file exits 2", () => {
   const result = run(["fixtures/SLOP007", "--config", "does-not-exist.json"]);
   assert.equal(result.status, 2);

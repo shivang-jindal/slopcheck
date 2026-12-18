@@ -46,3 +46,12 @@ test("report: a fully suppressed scan reads as no new slop", () => {
   assert.match(output, /No new slop/);
   assert.match(output, /5 suppressed by baseline/);
 });
+
+test("report: inline suppressions are counted, not hidden", () => {
+  const output = formatText(makeResult([makeFinding()], { ignored: 2 }), OPTIONS);
+  assert.match(output, /inline: 2 suppressed/);
+
+  const clean = formatText(makeResult([], { ignored: 2 }), OPTIONS);
+  assert.match(clean, /No new slop/);
+  assert.match(clean, /2 suppressed inline/);
+});

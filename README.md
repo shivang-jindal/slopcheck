@@ -161,6 +161,31 @@ Create `slopcheck.json` at the root you scan:
 - The root `.gitignore` is respected in tree mode. `.git`, `node_modules`,
   lockfiles and minified assets are always skipped.
 
+### Suppressing a finding
+
+Put a marker on its own comment line (`//` or `#`) when a finding is intentional:
+
+```js
+// slopcheck-ignore-next-line
+console.log("legacy banner printed on purpose");
+
+// slopcheck-ignore-next-line SLOP009
+const retryLimit = 3; // TODO tighten after the migration
+
+// slopcheck-ignore-file SLOP004
+```
+
+- `slopcheck-ignore-next-line` suppresses findings on the following line.
+- `slopcheck-ignore-line` suppresses findings on that same line.
+- `slopcheck-ignore-file` suppresses the whole file.
+- Optional rule ids (`SLOP004, SLOP009`) restrict the marker; with no ids it
+  covers every rule.
+
+Markers are only read from a comment that is a line of its own - not from a
+trailing comment after code and never from a string literal. Suppressed
+findings are counted, not hidden: the text report prints `inline: N suppressed`
+and JSON/SARIF expose `ignored`.
+
 ## GitHub Action
 
 `action.yml` is a composite action. Use it from another repository:

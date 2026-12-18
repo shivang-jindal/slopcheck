@@ -80,9 +80,12 @@ export function formatText(result: ScanResult, options: ReportOptions): string {
   );
 
   if (result.findings.length === 0) {
+    const notes: string[] = [];
+    if (result.suppressed > 0) notes.push(`${result.suppressed} suppressed by baseline`);
+    if (result.ignored > 0) notes.push(`${result.ignored} suppressed inline`);
     const headline =
-      result.suppressed > 0
-        ? `OK  No new slop in ${result.filesScanned} file(s) (${result.suppressed} suppressed by baseline).`
+      notes.length > 0
+        ? `OK  No new slop in ${result.filesScanned} file(s) (${notes.join(", ")}).`
         : `OK  No slop found in ${result.filesScanned} file(s).`;
     out.push("");
     out.push(
@@ -122,6 +125,9 @@ export function formatText(result: ScanResult, options: ReportOptions): string {
   if (result.suppressed > 0) {
     out.push(`  ${paint(`baseline: ${result.suppressed} suppressed`, CODES.dim, color)}`);
   }
+  if (result.ignored > 0) {
+    out.push(`  ${paint(`inline: ${result.ignored} suppressed`, CODES.dim, color)}`);
+  }
   out.push("");
   out.push(
     `Slop score: ${paint(`${result.score}/100`, CODES.bold, color)} (${scoreLabel(result.score)})`,
@@ -156,6 +162,7 @@ function summaryOf(result: ScanResult) {
     total: result.total,
     failing: result.failing,
     suppressed: result.suppressed,
+    ignored: result.ignored,
   };
 }
 
