@@ -38,6 +38,14 @@ test("cli: --explain all lists every rule", () => {
   assert.match(result.stdout, /SLOP010/);
 });
 
+test("cli: --docs prints the full rule reference", () => {
+  const result = run(["--docs"]);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /# slopcheck rules/);
+  assert.match(result.stdout, /## SLOP001 · placeholder-stub/);
+  assert.match(result.stdout, /## SLOP010 · magic-fallback/);
+});
+
 test("cli: an unknown rule in --explain exits 2", () => {
   const result = run(["--explain", "SLOP999"]);
   assert.equal(result.status, 2);

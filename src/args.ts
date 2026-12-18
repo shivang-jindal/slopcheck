@@ -14,6 +14,7 @@ export interface CliOptions {
   minSeverity?: Severity;
   config?: string;
   explain?: string;
+  docs: boolean;
   baseline?: string;
   updateBaseline: boolean;
   help: boolean;
@@ -42,6 +43,7 @@ Options:
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
   --explain <rule>       Explain one rule with examples, or "all" to list them
+  --docs                 Print the full Markdown rule reference
   --baseline <file>      Suppress findings recorded in a baseline file
   --update-baseline      Rewrite the baseline file with the current findings
   --no-color             Disable ANSI colors
@@ -73,6 +75,7 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     lsp: false,
     updateBaseline: false,
     noColor: false,
+    docs: false,
     help: false,
     version: false,
   };
@@ -123,6 +126,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       index++;
     } else if (arg.startsWith("--explain=")) {
       options.explain = arg.slice("--explain=".length);
+    } else if (arg === "--docs") {
+      options.docs = true;
     } else if (arg === "--baseline") {
       options.baseline = takeValue(args, index, "--baseline");
       index++;

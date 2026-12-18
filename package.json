@@ -21,6 +21,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "check": "node src/cli.ts . --config slopcheck.json",
+    "docs": "node src/cli.ts --docs > docs/rules.md",
     "help": "node src/cli.ts --help"
   },
   "keywords": [

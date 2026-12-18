@@ -5,7 +5,7 @@ import { parseArgs, HELP_TEXT, STAGED_DIFF_RANGE, UsageError } from "./args.ts";
 import { applyBaseline, baselineFingerprints, loadBaseline, writeBaseline } from "./baseline.ts";
 import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
-import { explainRule, listRules } from "./explain.ts";
+import { explainRule, listRules, renderRuleDocs } from "./explain.ts";
 import { formatJson, formatLsp, formatSarif, formatText } from "./report.ts";
 import { VERSION } from "./version.ts";
 
@@ -24,6 +24,10 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
       const output =
         options.explain.toLowerCase() === "all" ? listRules() : explainRule(options.explain);
       process.stdout.write(`${output}\n`);
+      return 0;
+    }
+    if (options.docs) {
+      process.stdout.write(`${renderRuleDocs()}\n`);
       return 0;
     }
 
