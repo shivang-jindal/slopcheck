@@ -19,7 +19,7 @@ const CASES: Case[] = [
   { rule: "SLOP005", dir: "SLOP005", bad: "bad.md", good: "good.md", lines: [3, 5] },
   { rule: "SLOP006", dir: "SLOP006", bad: "bad.ts", good: "good.ts", lines: [2] },
   { rule: "SLOP007", dir: "SLOP007", bad: "bad.ts", good: "good.ts", lines: [2, 3, 4] },
-  { rule: "SLOP008", dir: "SLOP008", bad: "bad.ts", good: "good.ts", lines: [10] },
+  { rule: "SLOP008", dir: "SLOP008", bad: "bad.ts", good: "good.ts", lines: [11] },
   { rule: "SLOP009", dir: "SLOP009", bad: "bad.ts", good: "good.ts", lines: [2, 3] },
   { rule: "SLOP010", dir: "SLOP010", bad: "bad.ts", good: "good.ts", lines: [2, 3, 4] },
 ];
@@ -55,6 +55,35 @@ test("SLOP004 does not flag markdown code samples", async () => {
     result.findings.filter((finding) => finding.file === "notes.md"),
     [],
   );
+});
+
+test("SLOP004 treats console output in CLI and seed scripts as intended", async () => {
+  const result = await scan({ root: fixture("SLOP004"), config: isolatedConfig("SLOP004") });
+  for (const file of ["cli.ts", "seed.ts"]) {
+    assert.deepEqual(result.findings.filter((finding) => finding.file === file), []);
+  }
+});
+
+test("SLOP004 still flags console.log in application code", async () => {
+  const result = await scan({ root: fixture("SLOP004"), config: isolatedConfig("SLOP004") });
+  const findings = result.findings.filter((finding) => finding.file === "bad.ts");
+  assert.deepEqual(findings.map((finding) => finding.line), [2, 3]);
+});
+
+test("SLOP008 ignores repeated schema and type property blocks", async () => {
+  const result = await scan({ root: fixture("SLOP008"), config: isolatedConfig("SLOP008") });
+  assert.deepEqual(
+    result.findings.filter((finding) => finding.file === "schema.ts"),
+    [],
+  );
+});
+
+test("SLOP008 still flags a block of duplicated logic", async () => {
+  const result = await scan({ root: fixture("SLOP008"), config: isolatedConfig("SLOP008") });
+  const findings = result.findings.filter((finding) => finding.file === "bad.ts");
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0]?.line, 11);
+  assert.equal(findings[0]?.endLine, 14);
 });
 
 test("fixable rules mark only their safest findings", async () => {

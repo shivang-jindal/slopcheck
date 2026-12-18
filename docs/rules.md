@@ -9,11 +9,11 @@ Every rule reports `file:line`, a severity, a message and a fix hint. They are h
 | SLOP001 | placeholder-stub | high | A function whose entire body is a TODO, a not-implemented throw, or a bare fallback return. |
 | SLOP002 | empty-catch | high | A catch block (or promise rejection handler) that swallows the error without logging or rethrowing. |
 | SLOP003 | restating-comment | low | A comment that only repeats the next line of code instead of explaining why. |
-| SLOP004 | debug-leftover | medium | console.log, debugger, dbg! or a breakpoint left in non-test code. |
+| SLOP004 | debug-leftover | medium | console.log, debugger, dbg! or a breakpoint left in non-test code. Console output in a CLI entry point or script is treated as intended output. |
 | SLOP005 | placeholder-copy | high | Filler text or template placeholders shipped as real content: lorem ipsum, coming soon, TODO: implement. |
 | SLOP006 | commented-out-code | medium | Three or more consecutive commented-out lines that still look like code. |
 | SLOP007 | generic-error | high | A thrown error whose message says nothing: "Something went wrong", "Error", "failed". |
-| SLOP008 | duplicated-block | medium | Four or more identical non-trivial lines, or a 4-line block repeated in the same file. |
+| SLOP008 | duplicated-block | medium | Four or more identical non-trivial lines, or a 4-significant-line block repeated in the same file. Repeated schema/type property blocks are ignored. |
 | SLOP009 | todo-marker | low | TODO, FIXME, XXX or HACK left in code. |
 | SLOP010 | magic-fallback | low | A function call followed by ?? or \|\| with a suspicious constant that silently masks a failure. |
 
@@ -102,7 +102,7 @@ const user = await retry(() => fetchUser(id), 1);
 
 **Default severity:** medium
 
-console.log, debugger, dbg! or a breakpoint left in non-test code.
+console.log, debugger, dbg! or a breakpoint left in non-test code. Console output in a CLI entry point or script is treated as intended output.
 
 **Reported:**
 
@@ -202,7 +202,7 @@ throw new Error(`loadUser: no user with id ${id}`);
 
 **Default severity:** medium
 
-Four or more identical non-trivial lines, or a 4-line block repeated in the same file.
+Four or more identical non-trivial lines, or a 4-significant-line block repeated in the same file. Repeated schema/type property blocks are ignored.
 
 **Reported:**
 
@@ -210,6 +210,7 @@ Four or more identical non-trivial lines, or a 4-line block repeated in the same
 function a(user?: User) {
   if (!user) {
     log("missing user");
+    metrics.increment("missing_user");
     return null;
   }
   return user.name;
@@ -218,6 +219,7 @@ function a(user?: User) {
 function b(user?: User) {
   if (!user) {
     log("missing user");
+    metrics.increment("missing_user");
     return null;
   }
   return user.email;

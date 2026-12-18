@@ -141,11 +141,11 @@ with `--update-baseline`.
 | SLOP001 | placeholder-stub | high | A function body that is only a TODO, a not-implemented throw, or a bare fallback return |
 | SLOP002 | empty-catch | high | `catch` blocks and promise rejection handlers that swallow the error without logging or rethrowing |
 | SLOP003 | restating-comment | low | A comment whose words are just a subset of the next line's identifiers |
-| SLOP004 | debug-leftover | medium | `console.log`, `debugger`, `dbg!`, breakpoints, Python `print` outside tests and Markdown samples |
+| SLOP004 | debug-leftover | medium | `console.log`, `debugger`, `dbg!`, breakpoints, Python `print` in app code - console output in CLI/script entry points is exempt |
 | SLOP005 | placeholder-copy | high | Lorem ipsum, "coming soon", "TODO: implement", "your code here" |
 | SLOP006 | commented-out-code | medium | Three or more consecutive comment lines that still look like code |
 | SLOP007 | generic-error | high | Thrown errors like "Something went wrong", "Error", "failed" with no context |
-| SLOP008 | duplicated-block | medium | A line repeated 4+ times, or a 4-line block repeated in the same file |
+| SLOP008 | duplicated-block | medium | A line repeated 4+ times, or a 4-significant-line block repeated in the same file (schema/type property blocks are ignored) |
 | SLOP009 | todo-marker | low | TODO, FIXME, XXX, HACK |
 | SLOP010 | magic-fallback | low | `call() \|\| 0`, `call() ?? "unknown"` and friends silently masking failure |
 
@@ -370,7 +370,10 @@ The score is a signal, not a grade. **The exit code is driven by
   formatting and non-JS syntax can be missed or misread.
 - Heuristics can flag intentional code. `SLOP010` is deliberately low severity
   and only reports sentinel strings for `??` (`?? []` and `?? 0` are treated as
-  deliberate defaults); `SLOP004` may flag a Python CLI's legitimate output.
+  deliberate defaults). `SLOP004` skips console output in CLI entry points and
+  script paths (`cli`, `bin`, `seed`, `migrate`, `script`, `setup`, `scripts/`,
+  or a Node shebang), but a Python CLI that matches none of those names can
+  still be flagged.
 - It does not replace tests, types or review. It catches the obvious half-work
   so humans can spend time on the subtle half-work.
 - `--fix` only deletes whole lines for three rules; everything else keeps its
@@ -379,7 +382,7 @@ The score is a signal, not a grade. **The exit code is driven by
 ## Development
 
 ```bash
-npm test        # node --test, 138 tests, fixtures for every rule
+npm test        # node --test, 142 tests, fixtures for every rule
 npm run check   # scan this repository with slopcheck.json
 node src/cli.ts --help
 ```
