@@ -1,4 +1,6 @@
 import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { normalizePath } from "./glob.ts";
 
 /** Map of repo-relative path -> set of added line numbers (1-based). */
 export type AddedLines = Map<string, Set<number>>;
@@ -86,6 +88,22 @@ export function parseUnifiedDiff(diff: string): AddedLines {
     // '-' lines do not advance the new-file counter; '\ No newline' is ignored.
   }
   return files;
+}
+
+/**
+ * Path of `dir` relative to its git repository root, "" when it is the root
+ * (or when git is unavailable). Diff paths are repo-relative, so a scan rooted
+ * in a subdirectory has to strip this prefix before touching files.
+ */
+export function getRepoPrefix(dir: string): string {
+  const result = spawnSync("git", ["-C", dir, "rev-parse", "--show-toplevel"], {
+    encoding: "utf8",
+  });
+  if (result.status !== 0 || !result.stdout) return "";
+  const repoRoot = path.resolve(result.stdout.trim());
+  const relative = path.relative(repoRoot, path.resolve(dir));
+  if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return "";
+  return normalizePath(relative);
 }
 
 /** Run `git diff` for a range and return only the added lines. */

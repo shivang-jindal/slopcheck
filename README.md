@@ -59,6 +59,7 @@ npx github:shivang-jindal/slopcheck .
 slopcheck [path] [options]
 
   --diff <git range>     Only scan added lines in a range, e.g. origin/main...HEAD
+  --staged               Only scan lines staged for commit (pre-commit hook)
   --json                 Machine-readable report
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
@@ -79,6 +80,15 @@ slopcheck . --diff origin/main...HEAD
 Only added lines are reported. Unchanged legacy code is not blamed on the
 current change. Deleted files and binary diffs are skipped. Fetch enough history
 for the range to exist (`fetch-depth: 0` in Actions).
+
+The scan root does not have to be the repository root: diff paths are resolved
+against the directory you pass, so `slopcheck packages/app --diff main...HEAD`
+reports `src/x.ts`, not `packages/app/src/x.ts`, and changes outside the scanned
+directory are ignored.
+
+`--staged` is a shortcut for `git diff --cached`: it reports only lines in the
+index, which is what a pre-commit hook wants (see
+[`examples/pre-commit`](examples/pre-commit)).
 
 ## Rules
 

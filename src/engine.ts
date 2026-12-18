@@ -1,6 +1,6 @@
 import { stat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import { getDiffAddedLines } from "./diff.ts";
+import { getDiffAddedLines, getRepoPrefix } from "./diff.ts";
 import { hasNegation, isIgnored, normalizePath, parseGitignore } from "./glob.ts";
 import { ALL_RULES } from "./rules/index.ts";
 import { computeScore } from "./score.ts";
@@ -190,9 +190,15 @@ export async function scan(options: ScanOptions): Promise<ScanResult> {
 
     if (options.diffRange) {
       const diff = getDiffAddedLines(root, options.diffRange);
+      // git reports paths from the repository root; the scan root may be nested.
+      const prefix = getRepoPrefix(root);
       for (const [rawPath, added] of diff) {
-        const relPath = normalizePath(rawPath);
-        if (added.size === 0 || isIgnored(relPath, patterns) || isSkippedName(relPath)) continue;
+        let relPath = normalizePath(rawPath);
+        if (prefix) {
+          if (!relPath.startsWith(`${prefix}/`)) continue;
+          relPath = relPath.slice(prefix.length + 1);
+        }
+        if (added.size === 0 || isIgnored(relPath, patterns) || !isTextCandidate(relPath)) continue;
         await collect(relPath, added);
       }
     } else {

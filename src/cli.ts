@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs, HELP_TEXT, UsageError } from "./args.ts";
+import { parseArgs, HELP_TEXT, STAGED_DIFF_RANGE, UsageError } from "./args.ts";
 import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
 import { formatJson, formatText } from "./report.ts";
@@ -29,7 +29,11 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
 
     const minSeverity = options.minSeverity ?? loaded.config.minSeverity;
     const config = { ...loaded.config, minSeverity };
-    const result = await scan({ root: path.resolve(options.path), config, diffRange: options.diff });
+    const result = await scan({
+      root: path.resolve(options.path),
+      config,
+      diffRange: options.staged ? STAGED_DIFF_RANGE : options.diff,
+    });
 
     const color =
       !options.json &&

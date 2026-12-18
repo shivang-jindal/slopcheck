@@ -49,6 +49,12 @@ test("args: rejects an invalid severity", () => {
   assert.throws(() => parseArgs(["--min-severity", "critical"]), UsageError);
 });
 
+test("args: --staged is a flag, and conflicts with --diff", () => {
+  assert.equal(parseArgs(["--staged"]).staged, true);
+  assert.equal(parseArgs([]).staged, false);
+  assert.throws(() => parseArgs(["--staged", "--diff", "HEAD~1...HEAD"]), UsageError);
+});
+
 test("args: rejects unknown options", () => {
   assert.throws(() => parseArgs(["--wat"]), UsageError);
 });

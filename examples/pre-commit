@@ -1,0 +1,13 @@
+#!/bin/sh
+# slopcheck pre-commit hook: scans only the lines staged for commit.
+#
+# Install (from the repository root):
+#   cp examples/pre-commit .git/hooks/pre-commit
+#   chmod +x .git/hooks/pre-commit
+#
+# Uses `slopcheck` from PATH by default. Point SLOPCHECK at a local checkout
+# instead, e.g.:
+#   SLOPCHECK="node /path/to/slopcheck/src/cli.ts" git commit -m "..."
+set -eu
+SLOPCHECK="${SLOPCHECK:-slopcheck}"
+exec $SLOPCHECK . --staged --min-severity high

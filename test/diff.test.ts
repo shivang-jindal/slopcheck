@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { appendFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { getDiffAddedLines, parseUnifiedDiff } from "../src/diff.ts";
+import { getDiffAddedLines, getRepoPrefix, parseUnifiedDiff } from "../src/diff.ts";
 import { scan } from "../src/engine.ts";
 import { fullConfig, hasGit, makeTempDir, runGit } from "./helpers.ts";
 
@@ -117,6 +117,84 @@ test("diff mode only reports added lines", { skip: !hasGit }, async () => {
     result.findings.some((finding) => finding.ruleId === "SLOP004"),
     false,
     "the unchanged console.log must not be flagged",
+  );
+});
+
+test("getRepoPrefix returns the subdirectory path, empty at the root", { skip: !hasGit }, async () => {
+  const directory = await makeTempDir();
+  runGit(directory, "init", "-b", "main");
+  await mkdir(path.join(directory, "packages", "app"), { recursive: true });
+  assert.equal(getRepoPrefix(directory), "");
+  assert.equal(getRepoPrefix(path.join(directory, "packages", "app")), "packages/app");
+});
+
+test("diff mode in a subdirectory attributes paths to the scan root", { skip: !hasGit }, async () => {
+  const directory = await makeTempDir();
+  const nested = path.join(directory, "packages", "app");
+  await mkdir(nested, { recursive: true });
+  const nestedFile = path.join(nested, "app.ts");
+  const topFile = path.join(directory, "top.ts");
+  await writeFile(nestedFile, "export const a = 1;\n");
+  await writeFile(topFile, "export const b = 1;\n");
+  runGit(directory, "init", "-b", "main");
+  runGit(directory, "add", ".");
+  runGit(
+    directory,
+    "-c",
+    "user.name=slopcheck test",
+    "-c",
+    "user.email=test@example.com",
+    "commit",
+    "-m",
+    "initial",
+  );
+
+  await appendFile(nestedFile, "// TODO: implement\n");
+  await appendFile(topFile, "// TODO: implement\n");
+  runGit(directory, "add", ".");
+  runGit(
+    directory,
+    "-c",
+    "user.name=slopcheck test",
+    "-c",
+    "user.email=test@example.com",
+    "commit",
+    "-m",
+    "add stubs",
+  );
+
+  const result = await scan({ root: nested, config: fullConfig(), diffRange: "HEAD~1...HEAD" });
+  assert.ok(result.findings.length > 0);
+  assert.ok(result.findings.every((finding) => finding.file === "app.ts"));
+});
+
+test("a staged diff only reports the index, not unstaged edits", { skip: !hasGit }, async () => {
+  const directory = await makeTempDir();
+  const file = path.join(directory, "app.ts");
+  await writeFile(file, "export const a = 1;\n");
+  runGit(directory, "init", "-b", "main");
+  runGit(directory, "add", ".");
+  runGit(
+    directory,
+    "-c",
+    "user.name=slopcheck test",
+    "-c",
+    "user.email=test@example.com",
+    "commit",
+    "-m",
+    "initial",
+  );
+
+  await appendFile(file, "console.log('staged');\n");
+  runGit(directory, "add", "app.ts");
+  await appendFile(file, "debugger;\n");
+
+  const result = await scan({ root: directory, config: fullConfig(), diffRange: "--cached" });
+  const debugFindings = result.findings.filter((finding) => finding.snippet === "debugger;");
+  assert.deepEqual(debugFindings, [], "the unstaged debugger must not be reported");
+  assert.ok(
+    result.findings.some((finding) => finding.ruleId === "SLOP004" && finding.line === 2),
+    "the staged console.log should be reported",
   );
 });
 

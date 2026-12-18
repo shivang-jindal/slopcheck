@@ -6,6 +6,7 @@ export class UsageError extends Error {}
 export interface CliOptions {
   path: string;
   diff?: string;
+  staged: boolean;
   json: boolean;
   noColor: boolean;
   minSeverity?: Severity;
@@ -13,6 +14,8 @@ export interface CliOptions {
   help: boolean;
   version: boolean;
 }
+
+export const STAGED_DIFF_RANGE = "--cached";
 
 export const HELP_TEXT = `slopcheck ${VERSION}
 ESLint for AI-generated slop. Fails CI when a diff contains the classic
@@ -27,6 +30,7 @@ Arguments:
 
 Options:
   --diff <git range>     Only scan added lines in a range, e.g. origin/main...HEAD
+  --staged               Only scan lines staged for commit (pre-commit hook)
   --json                 Print a machine-readable JSON report
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
@@ -53,6 +57,7 @@ function takeValue(args: string[], index: number, flag: string): string {
 export function parseArgs(argv: readonly string[]): CliOptions {
   const options: CliOptions = {
     path: ".",
+    staged: false,
     json: false,
     noColor: false,
     help: false,
@@ -80,6 +85,8 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       index++;
     } else if (arg.startsWith("--diff=")) {
       options.diff = arg.slice("--diff=".length);
+    } else if (arg === "--staged") {
+      options.staged = true;
     } else if (arg === "--min-severity") {
       const value = takeValue(args, index, "--min-severity");
       if (!isSeverity(value)) throw new UsageError(`Invalid severity: ${value}`);
@@ -103,6 +110,9 @@ export function parseArgs(argv: readonly string[]): CliOptions {
 
   if (positionals.length > 1) {
     throw new UsageError(`Expected at most one path, got: ${positionals.join(" ")}`);
+  }
+  if (options.staged && options.diff !== undefined) {
+    throw new UsageError("--staged and --diff cannot be combined.");
   }
   if (positionals[0]) options.path = positionals[0];
   return options;
