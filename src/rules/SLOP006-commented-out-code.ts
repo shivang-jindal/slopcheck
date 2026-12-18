@@ -18,6 +18,10 @@ export const commentedOutCode: Rule = {
   name: "commented-out-code",
   description: "Three or more consecutive commented-out lines that still look like code.",
   defaultSeverity: "medium",
+  example: {
+    bad: "// const total = items.reduce(sum);\n// if (total > 0) {\n//   return total;\n// }",
+    good: "// Totals moved to PricingService; see ADR-12.",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     let block: Array<{ line: number; content: string }> = [];

@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs, HELP_TEXT, STAGED_DIFF_RANGE, UsageError } from "./args.ts";
 import { loadConfig } from "./config.ts";
 import { scan } from "./engine.ts";
+import { explainRule, listRules } from "./explain.ts";
 import { formatJson, formatText } from "./report.ts";
 import { RULES_BY_ID } from "./rules/index.ts";
 import { VERSION } from "./version.ts";
@@ -17,6 +18,12 @@ export async function main(argv: readonly string[] = process.argv): Promise<numb
     }
     if (options.version) {
       process.stdout.write(`${VERSION}\n`);
+      return 0;
+    }
+    if (options.explain !== undefined) {
+      const output =
+        options.explain.toLowerCase() === "all" ? listRules() : explainRule(options.explain);
+      process.stdout.write(`${output}\n`);
       return 0;
     }
 

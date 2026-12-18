@@ -24,6 +24,26 @@ test("cli: --version prints the version", () => {
   assert.equal(result.stdout.trim(), "0.1.0");
 });
 
+test("cli: --explain prints one rule and exits 0", () => {
+  const result = run(["--explain", "SLOP002"]);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /empty-catch/);
+  assert.match(result.stdout, /Instead:/);
+});
+
+test("cli: --explain all lists every rule", () => {
+  const result = run(["--explain=all"]);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /SLOP001/);
+  assert.match(result.stdout, /SLOP010/);
+});
+
+test("cli: an unknown rule in --explain exits 2", () => {
+  const result = run(["--explain", "SLOP999"]);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Unknown rule/);
+});
+
 test("cli: an unknown option exits 2", () => {
   const result = run(["--nope"]);
   assert.equal(result.status, 2);

@@ -49,6 +49,12 @@ test("args: rejects an invalid severity", () => {
   assert.throws(() => parseArgs(["--min-severity", "critical"]), UsageError);
 });
 
+test("args: parses --explain in both forms", () => {
+  assert.equal(parseArgs(["--explain", "SLOP002"]).explain, "SLOP002");
+  assert.equal(parseArgs(["--explain=empty-catch"]).explain, "empty-catch");
+  assert.throws(() => parseArgs(["--explain"]), UsageError);
+});
+
 test("args: --staged is a flag, and conflicts with --diff", () => {
   assert.equal(parseArgs(["--staged"]).staged, true);
   assert.equal(parseArgs([]).staged, false);

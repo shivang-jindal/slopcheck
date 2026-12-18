@@ -87,6 +87,10 @@ export const placeholderStub: Rule = {
   name: "placeholder-stub",
   description: "A function whose entire body is a TODO, a not-implemented throw, or a bare fallback return.",
   defaultSeverity: "high",
+  example: {
+    bad: "function loadUser(id) {\n  // TODO: implement\n}",
+    good: "function loadUser(id) {\n  return users.get(id) ?? null;\n}",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     const stack: Array<{ start: number; depthBefore: number; openIndex: number }> = [];

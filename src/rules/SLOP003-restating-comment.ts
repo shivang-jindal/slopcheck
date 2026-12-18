@@ -42,6 +42,10 @@ export const restatingComment: Rule = {
   name: "restating-comment",
   description: "A comment that only repeats the next line of code instead of explaining why.",
   defaultSeverity: "low",
+  example: {
+    bad: "// fetch the user\nconst user = fetchUser(id);",
+    good: "// The upstream API rate-limits bursts, so retry once.\nconst user = await retry(() => fetchUser(id), 1);",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     for (let index = 0; index < context.lines.length; index++) {

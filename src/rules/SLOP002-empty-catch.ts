@@ -27,6 +27,10 @@ export const emptyCatch: Rule = {
   name: "empty-catch",
   description: "A catch block (or promise rejection handler) that swallows the error without logging or rethrowing.",
   defaultSeverity: "high",
+  example: {
+    bad: "try { save(); } catch (error) {}",
+    good: 'try { save(); } catch (error) {\n  logger.warn("save failed", error);\n  throw error;\n}',
+  },
   check(context) {
     const findings: RuleFinding[] = [];
 

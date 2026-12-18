@@ -9,6 +9,10 @@ export const duplicatedBlock: Rule = {
   name: "duplicated-block",
   description: "Four or more identical non-trivial lines, or a 4-line block repeated in the same file.",
   defaultSeverity: "medium",
+  example: {
+    bad: 'function a(user?: User) {\n  if (!user) {\n    log("missing user");\n    return null;\n  }\n  return user.name;\n}\n\nfunction b(user?: User) {\n  if (!user) {\n    log("missing user");\n    return null;\n  }\n  return user.email;\n}',
+    good: "function requireUser(user?: User): User {\n  if (!user) throw new Error(\"missing user\");\n  return user;\n}",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     const lines = context.lines.map((line) => line.text.trim());

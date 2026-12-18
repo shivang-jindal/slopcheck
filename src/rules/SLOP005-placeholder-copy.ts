@@ -15,6 +15,10 @@ export const placeholderCopy: Rule = {
   name: "placeholder-copy",
   description: "Filler text or template placeholders shipped as real content: lorem ipsum, coming soon, TODO: implement.",
   defaultSeverity: "high",
+  example: {
+    bad: "<p>Coming soon</p>",
+    good: "<p>Saved searches ship in March; follow issue #42 for updates.</p>",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     for (const line of context.lines) {

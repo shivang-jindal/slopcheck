@@ -63,6 +63,7 @@ slopcheck [path] [options]
   --json                 Machine-readable report
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
+  --explain <rule>       Explain one rule with examples, or "all" to list them
   --no-color             Disable ANSI colors
   -h, --help             Show help
   -v, --version          Print the version
@@ -107,6 +108,13 @@ index, which is what a pre-commit hook wants (see
 
 Every rule reports `file:line`, a severity, a message and a fix hint. Rules are
 honest heuristics, not an AST: see [Limitations](#limitations).
+
+To read a rule's intent, a reported example and a quiet rewrite:
+
+```bash
+slopcheck --explain SLOP002      # or by name: --explain empty-catch
+slopcheck --explain all          # one line per rule
+```
 
 ## Configuration
 

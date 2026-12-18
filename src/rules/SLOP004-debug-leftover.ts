@@ -18,6 +18,10 @@ export const debugLeftover: Rule = {
   name: "debug-leftover",
   description: "console.log, debugger, dbg! or a breakpoint left in non-test code.",
   defaultSeverity: "medium",
+  example: {
+    bad: 'console.log("user", user);\ndebugger;',
+    good: 'logger.info("user loaded", { userId: user.id });',
+  },
   check(context) {
     if (isTestFile(context.relPath)) return [];
     const isPython = /\.py$/i.test(context.relPath);

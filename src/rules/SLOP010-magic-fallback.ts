@@ -14,6 +14,10 @@ export const magicFallback: Rule = {
   name: "magic-fallback",
   description: "A function call followed by ?? or || with a suspicious constant that silently masks a failure.",
   defaultSeverity: "low",
+  example: {
+    bad: 'const name = getName(user) || "unknown";',
+    good: 'const name = getName(user);\nif (name === null) throw new Error("user has no name");',
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     for (const line of context.lines) {

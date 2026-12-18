@@ -16,6 +16,10 @@ export const genericError: Rule = {
   name: "generic-error",
   description: "A thrown error whose message says nothing: \"Something went wrong\", \"Error\", \"failed\".",
   defaultSeverity: "high",
+  example: {
+    bad: 'throw new Error("Something went wrong");',
+    good: "throw new Error(`loadUser: no user with id ${id}`);",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     for (const line of context.lines) {

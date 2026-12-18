@@ -7,6 +7,10 @@ export const todoMarker: Rule = {
   name: "todo-marker",
   description: "TODO, FIXME, XXX or HACK left in code.",
   defaultSeverity: "low",
+  example: {
+    bad: "// TODO: handle retries",
+    good: "// Retries are handled by the job queue (issue #123).",
+  },
   check(context) {
     const findings: RuleFinding[] = [];
     for (const line of context.lines) {

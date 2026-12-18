@@ -35,11 +35,19 @@ export interface RuleFinding {
   fix?: string;
 }
 
+export interface RuleExample {
+  /** A short snippet the rule reports. */
+  bad: string;
+  /** The same intent written so the rule stays quiet. */
+  good: string;
+}
+
 export interface Rule {
   id: string;
   name: string;
   description: string;
   defaultSeverity: Severity;
+  example: RuleExample;
   check(context: RuleContext): RuleFinding[];
 }
 

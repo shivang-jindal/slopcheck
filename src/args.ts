@@ -11,6 +11,7 @@ export interface CliOptions {
   noColor: boolean;
   minSeverity?: Severity;
   config?: string;
+  explain?: string;
   help: boolean;
   version: boolean;
 }
@@ -34,6 +35,7 @@ Options:
   --json                 Print a machine-readable JSON report
   --min-severity <level> low | medium | high (default: high)
   --config <file>        Config file (default: slopcheck.json if present)
+  --explain <rule>       Explain one rule with examples, or "all" to list them
   --no-color             Disable ANSI colors
   -h, --help             Show this help
   -v, --version          Print the version
@@ -101,6 +103,11 @@ export function parseArgs(argv: readonly string[]): CliOptions {
       index++;
     } else if (arg.startsWith("--config=")) {
       options.config = arg.slice("--config=".length);
+    } else if (arg === "--explain") {
+      options.explain = takeValue(args, index, "--explain");
+      index++;
+    } else if (arg.startsWith("--explain=")) {
+      options.explain = arg.slice("--explain=".length);
     } else if (arg.startsWith("-")) {
       throw new UsageError(`Unknown option: ${arg}`);
     } else {
