@@ -125,7 +125,7 @@ output and do not count toward the score.
 | SLOP007 | generic-error | high | Thrown errors like "Something went wrong", "Error", "failed" with no context |
 | SLOP008 | duplicated-block | medium | A line repeated 4+ times, or a 4-line block repeated in the same file |
 | SLOP009 | todo-marker | low | TODO, FIXME, XXX, HACK |
-| SLOP010 | magic-fallback | low | `call() ?? 0`, `call() || "unknown"` and friends silently masking failure |
+| SLOP010 | magic-fallback | low | `call() \|\| 0`, `call() ?? "unknown"` and friends silently masking failure |
 
 Every rule reports `file:line`, a severity, a message and a fix hint. Rules are
 honest heuristics, not an AST: see [Limitations](#limitations).
@@ -209,9 +209,9 @@ src/utils/date.ts
            fix: Explain why the code exists, not what it does.
 
 By file
-  src/api/user.ts           1 high
+  src/api/user.ts          1 high
   src/components/Empty.tsx  1 high
-  src/utils/date.ts         1 low
+  src/utils/date.ts        1 low
 
 Summary
   high    2
@@ -277,13 +277,14 @@ The score is a signal, not a grade. **The exit code is driven by
 ## Development
 
 ```bash
-npm test        # node --test, 67 tests, fixtures for every rule
+npm test        # node --test, 106 tests, fixtures for every rule
 npm run check   # scan this repository with slopcheck.json
 node src/cli.ts --help
 ```
 
 Layout: `src/rules/` one file per rule, `src/engine.ts` discovery and dispatch,
 `src/diff.ts` unified-diff parsing, `src/config.ts`, `src/report.ts`,
+`src/baseline.ts` fingerprint suppression, `src/explain.ts` rule docs,
 `src/cli.ts`. Tests live in `test/`, fixtures in `fixtures/`.
 
 ## License

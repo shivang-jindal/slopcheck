@@ -10,4 +10,6 @@
 #   SLOPCHECK="node /path/to/slopcheck/src/cli.ts" git commit -m "..."
 set -eu
 SLOPCHECK="${SLOPCHECK:-slopcheck}"
+# Word splitting is intentional: SLOPCHECK may be "node /path/to/cli.ts".
+# shellcheck disable=SC2086
 exec $SLOPCHECK . --staged --min-severity high
