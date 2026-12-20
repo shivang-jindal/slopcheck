@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { formatGithub, formatLsp, formatText } from "../src/report.ts";
 import { makeFinding, makeResult } from "./helpers.ts";
 
-const OPTIONS = { color: false, minSeverity: "high" as const, version: "0.1.0" };
+const OPTIONS = { color: false, minSeverity: "high" as const, version: "0.2.0" };
 
 test("report: a clean scan says OK and names the file count", () => {
   const output = formatText(makeResult([], { filesScanned: 4 }), OPTIONS);

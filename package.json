@@ -1,6 +1,6 @@
 ﻿{
   "name": "@nexhigh/slopcheck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ESLint for AI-generated slop: fail CI when a diff is full of stubs, swallowed errors, and leftover debug code.",
   "type": "module",
   "bin": {

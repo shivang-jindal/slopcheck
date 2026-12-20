@@ -242,7 +242,7 @@ Inputs: `path`, `diff`, `min-severity`, `config`, `sarif-file`, `baseline`.
 ## Sample output
 
 ```text
-slopcheck 0.1.0  ·  14 file(s) scanned  ·  diff origin/main...HEAD
+slopcheck 0.2.0  ·  14 file(s) scanned  ·  diff origin/main...HEAD
 
 src/api/user.ts
        42  high   SLOP002  Empty catch block swallows the error.

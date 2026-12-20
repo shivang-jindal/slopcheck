@@ -5,7 +5,7 @@ import { formatSarif } from "../src/report.ts";
 import { ALL_RULES } from "../src/rules/index.ts";
 import { makeFinding, makeResult } from "./helpers.ts";
 
-const OPTIONS = { color: false, minSeverity: "high" as const, version: "0.1.0" };
+const OPTIONS = { color: false, minSeverity: "high" as const, version: "0.2.0" };
 
 function parse(report: ScanResult) {
   return JSON.parse(formatSarif(report, OPTIONS));
@@ -17,7 +17,7 @@ test("sarif: valid envelope with a rule descriptor for every rule", () => {
   assert.match(sarif.$schema, /sarif-2\.1\.0/);
   const driver = sarif.runs[0].tool.driver;
   assert.equal(driver.name, "slopcheck");
-  assert.equal(driver.version, "0.1.0");
+  assert.equal(driver.version, "0.2.0");
   assert.deepEqual(
     driver.rules.map((rule: { id: string }) => rule.id),
     ALL_RULES.map((rule) => rule.id),
